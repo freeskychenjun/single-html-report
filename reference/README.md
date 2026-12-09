@@ -16,3 +16,8 @@
 - 安装目录：`~/.agents/skills/single-html-report`（发布产物，只读；各 agent 通过 junction 指向它）
 - 改动流程：开发目录改 → `SHT_REQUIRE_BROWSER=1 python -m unittest discover -s tests -v` → `git commit` → `powershell -NoProfile -ExecutionPolicy Bypass -File publish.ps1 -Test`（先跑测试再发布，发布后逐文件 SHA-256 比对；`-WhatIf` 干跑）
 - 规则由来的精简版见仓库 `docs/design-notes.md`；完整设计文档与调研在 作者本地笔记（仓库外）；第三方审查原文见 `docs/optimization-review-2026-12-09.md`
+
+## GitHub
+
+- 公开仓库：https://github.com/freeskychenjun/single-html-report（MIT）。公开的 `main` 只保存快照提交——开发历史的早期版本含真实水文数据，不得公开
+- 同步：开发目录 `main` 上提交后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File sync_public.ps1`（`-WhatIf` 干跑）；示例数据必须是合成数据（`make_synthetic_data.py`），真实资料一律不入库
