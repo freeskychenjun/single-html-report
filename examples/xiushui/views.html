@@ -1,0 +1,93 @@
+<!-- ============ 总览 ============ -->
+  <section class="view" id="view-overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2 class="h2">水系与测站示意图 <span class="note">内嵌 WebP 图片</span></h2>
+      <img class="fig" id="fig" alt="修水水系及主要测站示意图" loading="lazy">
+    </div>
+    <div class="card">
+      <h2 class="h2">关于这个文件</h2>
+      <p>这是一个<strong>单文件交互式成果</strong>：数据、代码、图片、视频、语音与计算逻辑全部装在这一个 HTML 文件里，没有任何外部依赖（在线底图需联网）。电脑双击即开，手机浏览器、微信也能直接打开。</p>
+      <p class="note">{{SIZE_INFO}}</p>
+      <p class="note">操作提示：手机上底部为视图切换；点地图上的测站标记可打开详情；左上角按钮可切换底图与图层；数据页可复制 / 下载 CSV。</p>
+    </div>
+    <div class="card">
+      <h2 class="h2">河道清单</h2>
+      <div class="tblwrap"><table id="t-rivers"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 地图 ============ -->
+  <section class="view" id="view-map">
+    <div class="mapbar">
+      <button class="btn sm pri" data-base="高德卫星">卫星影像</button>
+      <button class="btn sm" data-base="高德街道">街道地图</button>
+      <button class="btn sm" id="fitAll">回到全图</button>
+      <span class="note">点击测站查看详情</span>
+    </div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <!-- ============ 图表 ============ -->
+  <section class="view charts" id="view-chart">
+    <div class="card">
+      <h2 class="h2">虬津站 2024 年汛期逐日水位、流量与永修站降水 <span class="note">ECharts，触控可查看</span></h2>
+      <div class="c" id="c1"></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">靖安站 2024 年汛期洪水水文要素摘录 <span class="note">小时级 · 按场次摘录</span></h2>
+      <div class="c" id="c2"></div>
+    </div>
+  </section>
+
+  <!-- ============ 数据 ============ -->
+  <section class="view" id="view-data">
+    <div class="card">
+      <h2 class="h2">测站信息</h2>
+      <div class="tblwrap"><table id="t-stations"></table></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">虬津站逐日水位流量（2024-06-01 — 2024-07-31）</h2>
+      <div class="tblwrap scroll"><table id="t-daily"></table></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">汛期特征值</h2>
+      <div class="tblwrap"><table id="t-stats"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 媒体 ============ -->
+  <section class="view" id="view-media">
+    <div class="card">
+      <h2 class="h2">示例视频 <span class="note">内嵌 MP4（H.264）· Blob URL 播放 · <span id="v-size"></span></span></h2>
+      <video id="v" playsinline webkit-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="true" controls preload="metadata"></video>
+    </div>
+    <div class="card">
+      <h2 class="h2">语音说明 <span class="note">内嵌 MP3 · <span id="a-size"></span></span></h2>
+      <audio id="a" controls preload="none"></audio>
+    </div>
+    <p class="note">媒体在切到本页时才解码为 Blob URL，不占用其他页面内存；单段视频建议 ≤ 30 MB。</p>
+  </section>
+
+  <!-- ============ 计算 ============ -->
+  <section class="view" id="view-calc">
+    <div class="card calc">
+      <h2 class="h2">洪峰模数</h2>
+      <div class="row"><label>洪峰流量 Q <input type="number" inputmode="decimal" id="q1" placeholder="m³/s"></label>
+        <label>集水面积 F <input type="number" inputmode="decimal" id="f1" placeholder="km²"></label>
+        <button class="btn sm" data-q="4410" data-f="9497">用虬津洪峰 4410 / 柘林以上 9497 填入</button></div>
+      <div class="res" id="r1">—</div>
+      <div class="note">q = Q / F（m³/s·km⁻²），同时给出 L/(s·km²)。</div>
+    </div>
+    <div class="card calc">
+      <h2 class="h2">时段洪量</h2>
+      <div class="row"><label>平均流量 Q̄ <input type="number" inputmode="decimal" id="q2" placeholder="m³/s"></label>
+        <label>时段 Δt <input type="number" inputmode="decimal" id="t2" placeholder="h"></label>
+        <button class="btn sm" data-t="24">填 24 h</button></div>
+      <div class="res" id="r2">—</div>
+      <div class="note">W = Q̄ × Δt × 0.36（万 m³）。</div>
+    </div>
+  </section>

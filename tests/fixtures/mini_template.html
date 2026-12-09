@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https://*.is.autonavi.com; media-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; connect-src 'none'">
+<title>{{TITLE}} · v{{VERSION}}</title>
+<style>{{LEAFLET_CSS}}</style>
+<style>body{font:15px sans-serif}</style>
+<script>document.documentElement.className += ' js';</script>
+</head><body>
+<div id="fallback" style="padding:20px">请用浏览器打开本文件</div>
+<header class="hd" hidden><div class="t">{{TITLE}}</div><div class="s"><span data-meta="version">v{{VERSION}}</span></div></header>
+<main hidden><section class="view on" id="view-overview"><p>{{SIZE_INFO}}</p><img id="fig" alt=""></section></main>
+<footer class="ft" hidden><span data-meta="version">v{{VERSION}}</span> · <span data-meta="date">{{DATE}}</span> · 编制：<span data-meta="author">{{AUTHOR}}</span></footer>
+<!--PAYLOAD_START--><script type="application/json" id="payload">{{PAYLOAD}}</script><!--PAYLOAD_END-->
+<!-- MEDIA:START --><!-- MEDIA:END -->
+<script>{{LEAFLET_JS}}</script>
+<script>{{ECHARTS_JS}}</script>
+<script>
+(function () { 'use strict';
+  var P = JSON.parse(document.getElementById('payload').textContent);
+  document.getElementById('fig').src = 'data:image/webp;base64,' + document.getElementById('img-map').textContent.trim();
+  document.querySelector('.hd').hidden = false; document.querySelector('main').hidden = false; document.querySelector('.ft').hidden = false;
+  document.getElementById('fallback').hidden = true;
+  window.__report = { views: Object.keys(P), showView: function () {}, drawerOpen: function () { return false; } };
+})();
+</script>
+</body></html>

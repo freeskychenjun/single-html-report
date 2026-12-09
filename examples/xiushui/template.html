@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1565c0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob: https://*.is.autonavi.com; media-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' blob:; worker-src blob:; font-src data:; connect-src 'none'; child-src blob:">
+<title>{{TITLE}} · v{{VERSION}}</title>
+<style>
+{{LEAFLET_CSS}}
+</style>
+<style>
+/* ===== 设计系统：颜色全部走变量，深色模式跟随系统 ===== */
+:root{--bg:#f6f8fb;--panel:#ffffff;--panel2:#eef2f7;--line:#dde4ee;--ink:#15202e;--ink2:#41556d;--ink3:#7b8ca3;
+--acc:#1565c0;--acc2:#0a8f6f;--warn:#d97706;--bad:#d32f2f;--r:12px;--shadow:0 6px 20px rgba(20,40,70,.10);
+--font:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC","HarmonyOS Sans","MiSans",sans-serif;
+--mono:"SF Mono",Consolas,"Cascadia Mono",monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1720;--panel:#172130;--panel2:#1e2a3a;--line:#2b3a4d;--ink:#e6edf5;--ink2:#aebbcf;--ink3:#7f8fa5;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--font);-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh;overscroll-behavior-y:contain}
+a{color:var(--acc)}
+.hd{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.hd .in{max-width:1200px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand .t{font-weight:700;font-size:17px}.brand .s{color:var(--ink3);font-size:12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{min-height:44px;min-width:44px;padding:0 14px;border:0;background:transparent;color:var(--ink2);font:inherit;font-size:14px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tab.on{background:var(--acc);color:#fff}
+.tab svg{width:20px;height:20px;display:block}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 24px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px;box-shadow:var(--shadow)}
+.h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .v{font-size:24px;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi .v small{font-size:12px;font-weight:400;color:var(--ink3);margin-left:3px}
+.kpi .l{color:var(--ink3);font-size:12px;margin-top:4px}
+.banner{background:#fff4e5;color:#7a3e00;border-bottom:1px solid #f3d19e;padding:8px 16px;font-size:13px;text-align:center}
+.tblwrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.tblwrap.scroll{max-height:340px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th{background:var(--panel2);position:sticky;top:0;z-index:2}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+th:first-child{background:var(--panel2);z-index:3}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--panel2)}
+.mapwrap{position:relative;z-index:0;isolation:isolate;border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+#map{height:70vh;min-height:360px;background:var(--panel2)}
+.mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sm{min-height:44px;padding:0 12px;font-size:13px}
+.legend{position:absolute;left:10px;bottom:10px;z-index:500;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;box-shadow:var(--shadow);max-width:46vw}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.leaflet-container{background:var(--panel2);font:inherit}
+.leaflet-bar a,.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}
+.leaflet-control-layers,.leaflet-bar a{background:var(--panel);color:var(--ink2);border-color:var(--line)}
+.leaflet-bar a{color:var(--ink)}
+.drawer{position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(480px,94vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .25s;z-index:1200;padding:16px;overflow:auto}
+.drawer.on{transform:none}
+.drawer .x{position:sticky;top:0;float:right;margin:-4px -4px 0 0}
+.drawer h3{margin:0 0 4px;font-size:18px}
+.drawer dl{display:grid;grid-template-columns:5em 1fr;gap:4px 10px;margin:12px 0;font-size:14px}
+.drawer dt{color:var(--ink3)}.drawer dd{margin:0}
+.tabbar{display:none}
+.ft{max-width:1200px;margin:0 auto;padding:18px 16px calc(24px + env(safe-area-inset-bottom));color:var(--ink3);font-size:12px;line-height:1.7;border-top:1px solid var(--line)}
+.charts .c{height:420px;width:100%}
+img.fig{max-width:100%;height:auto;border-radius:var(--r);border:1px solid var(--line);display:block}
+video,audio{width:100%;max-width:100%;display:block}
+video{border-radius:var(--r);background:#000}
+input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:150px}
+.calc .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.calc .res{font-size:22px;font-weight:700;color:var(--acc2);font-variant-numeric:tabular-nums}
+.note{color:var(--ink3);font-size:12px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--panel2);color:var(--ink2);font-size:12px;margin-right:6px}
+.mapwrap,.tabbar,.tabs,.btn,.legend,.leaflet-container,.kpis{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* ===== 渐进增强：head 脚本打 js 标记；预览器剥离脚本时外壳保持 hidden，只剩 #fallback ===== */
+.js .hd,.js main,.js .ft{display:block}
+#fallback{display:block}
+.js #fallback{display:none}
+.tabbar:empty,.tabs:empty{display:none}
+/* ===== 手机 ===== */
+@media (max-width:768px){
+ .hd .tabs{display:none}
+ main{padding:12px 12px 16px}
+ .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:150;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;padding:6px 0;border-radius:0;min-height:54px}
+ .tabbar .tab.on{background:transparent;color:var(--acc)}
+ .tabbar .tab.on svg{color:var(--acc)}
+ body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+ #map{height:calc(100vh - 236px);height:calc(100dvh - 236px)}
+ .drawer{width:100%;inset:0;border-left:0}
+ .legend{max-width:58vw;font-size:11px;line-height:1.5;padding:6px 8px}
+ .charts .c{height:380px}
+ .kpi .v{font-size:20px}
+}
+@media print{.hd .tabs,.tabbar,.mapbar,.drawer,.btn,.hint{display:none!important}body{padding:0}.view{display:block!important;page-break-before:always}.view:first-child{page-break-before:avoid}#map{height:60vh}}
+</style>
+<script>document.documentElement.className += ' js'; window.__booted = false; window.addEventListener('error', function () { if (window.__booted) return; var c = document.documentElement.className; document.documentElement.className = c.replace(/\bjs\b/g, '').replace(/\s+/g, ' '); });</script>
+</head>
+<body>
+<!-- ===== 预览模式提醒（默认可见；脚本一启动就隐藏）。纯 HTML + 内联样式，不依赖 <style>，不要改结构 ===== -->
+<div id="fallback" style="font:17px/1.9 -apple-system,'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;padding:28px 22px;color:#15202e;background:#fff">
+  <h2 style="font-size:22px;line-height:1.4;margin:0 0 14px">请用浏览器打开本文件</h2>
+  <p style="margin:0 0 12px">这是一个<b>交互式成果文件</b>（地图、图表、音视频、计算），需要浏览器运行脚本；当前的「文件预览」模式不运行脚本，所以无法展示。</p>
+  <ol style="margin:0;padding-left:1.4em">
+    <li style="margin:0 0 8px"><b>手机微信 / QQ</b>：点右上角「···」→「用其他应用打开」→ 选择任意浏览器（系统自带浏览器、Chrome、Safari 等均可）；或先保存到手机，再用浏览器打开。</li>
+    <li><b>电脑</b>：双击本文件，用任意浏览器打开（Chrome、Edge、Firefox、Safari 等）。</li>
+  </ol>
+  <p style="margin:10px 0 0;color:#7b8ca3;font-size:14px">若已在浏览器中打开仍看到此提示，说明文件已损坏或不完整，请向编制者重新索取。</p>
+  <p style="margin:14px 0 0;color:#7b8ca3;font-size:14px">{{TITLE}} v{{VERSION}} · 离线可用 · 无外部依赖</p>
+</div>
+
+<!-- ===== 外壳：页头 / 提示条 / 主体 / 页脚 / 底部导航 / 抽屉（全部 hidden，脚本启动后显示） ===== -->
+<header class="hd" hidden>
+  <div class="in">
+    <div class="brand">
+      <div class="t">{{TITLE}}</div>
+      <div class="s"><span data-meta="subtitle">2024 年汛期</span> · <span data-meta="version">v{{VERSION}}</span></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="视图切换"></nav>
+  </div>
+</header>
+<div class="banner" id="offline" hidden>底图需联网显示；数据与图表已离线加载。</div>
+<div class="banner" id="wx-banner" hidden>当前在<span id="wx-name">微信</span>内打开，功能完整可用；若页面显示异常，可点右上角「···」选择「在浏览器打开」。<button class="btn sm" id="wx-banner-x" style="margin-left:10px">知道了</button></div>
+
+<main hidden>
+<!-- VIEWS:START -->
+<!-- ============ 总览 ============ -->
+  <section class="view" id="view-overview">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2 class="h2">水系与测站示意图 <span class="note">内嵌 WebP 图片</span></h2>
+      <img class="fig" id="fig" alt="修水水系及主要测站示意图" loading="lazy">
+    </div>
+    <div class="card">
+      <h2 class="h2">关于这个文件</h2>
+      <p>这是一个<strong>单文件交互式成果</strong>：数据、代码、图片、视频、语音与计算逻辑全部装在这一个 HTML 文件里，没有任何外部依赖（在线底图需联网）。电脑双击即开，手机浏览器、微信也能直接打开。</p>
+      <p class="note">{{SIZE_INFO}}</p>
+      <p class="note">操作提示：手机上底部为视图切换；点地图上的测站标记可打开详情；左上角按钮可切换底图与图层；数据页可复制 / 下载 CSV。</p>
+    </div>
+    <div class="card">
+      <h2 class="h2">河道清单</h2>
+      <div class="tblwrap"><table id="t-rivers"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 地图 ============ -->
+  <section class="view" id="view-map">
+    <div class="mapbar">
+      <button class="btn sm pri" data-base="高德卫星">卫星影像</button>
+      <button class="btn sm" data-base="高德街道">街道地图</button>
+      <button class="btn sm" id="fitAll">回到全图</button>
+      <span class="note">点击测站查看详情</span>
+    </div>
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <!-- ============ 图表 ============ -->
+  <section class="view charts" id="view-chart">
+    <div class="card">
+      <h2 class="h2">虬津站 2024 年汛期逐日水位、流量与永修站降水 <span class="note">ECharts，触控可查看</span></h2>
+      <div class="c" id="c1"></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">靖安站 2024 年汛期洪水水文要素摘录 <span class="note">小时级 · 按场次摘录</span></h2>
+      <div class="c" id="c2"></div>
+    </div>
+  </section>
+
+  <!-- ============ 数据 ============ -->
+  <section class="view" id="view-data">
+    <div class="card">
+      <h2 class="h2">测站信息</h2>
+      <div class="tblwrap"><table id="t-stations"></table></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">虬津站逐日水位流量（2024-06-01 — 2024-07-31）</h2>
+      <div class="tblwrap scroll"><table id="t-daily"></table></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">汛期特征值</h2>
+      <div class="tblwrap"><table id="t-stats"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 媒体 ============ -->
+  <section class="view" id="view-media">
+    <div class="card">
+      <h2 class="h2">示例视频 <span class="note">内嵌 MP4（H.264）· Blob URL 播放 · <span id="v-size"></span></span></h2>
+      <video id="v" playsinline webkit-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="true" controls preload="metadata"></video>
+    </div>
+    <div class="card">
+      <h2 class="h2">语音说明 <span class="note">内嵌 MP3 · <span id="a-size"></span></span></h2>
+      <audio id="a" controls preload="none"></audio>
+    </div>
+    <p class="note">媒体在切到本页时才解码为 Blob URL，不占用其他页面内存；单段视频建议 ≤ 30 MB。</p>
+  </section>
+
+  <!-- ============ 计算 ============ -->
+  <section class="view" id="view-calc">
+    <div class="card calc">
+      <h2 class="h2">洪峰模数</h2>
+      <div class="row"><label>洪峰流量 Q <input type="number" inputmode="decimal" id="q1" placeholder="m³/s"></label>
+        <label>集水面积 F <input type="number" inputmode="decimal" id="f1" placeholder="km²"></label>
+        <button class="btn sm" data-q="4410" data-f="9497">用虬津洪峰 4410 / 柘林以上 9497 填入</button></div>
+      <div class="res" id="r1">—</div>
+      <div class="note">q = Q / F（m³/s·km⁻²），同时给出 L/(s·km²)。</div>
+    </div>
+    <div class="card calc">
+      <h2 class="h2">时段洪量</h2>
+      <div class="row"><label>平均流量 Q̄ <input type="number" inputmode="decimal" id="q2" placeholder="m³/s"></label>
+        <label>时段 Δt <input type="number" inputmode="decimal" id="t2" placeholder="h"></label>
+        <button class="btn sm" data-t="24">填 24 h</button></div>
+      <div class="res" id="r2">—</div>
+      <div class="note">W = Q̄ × Δt × 0.36（万 m³）。</div>
+    </div>
+  </section>
+<!-- VIEWS:END -->
+</main>
+
+<footer class="ft" hidden>
+  <div>{{TITLE}}（单文件交互式成果）· <span data-meta="version">v{{VERSION}}</span> · <span data-meta="date">{{DATE}}</span> · 编制：<span data-meta="author">{{AUTHOR}}</span></div>
+  <div>数据来源：河道与站名为公开基础地理信息；水位、流量、降水为合成示意数据（make_synthetic_data.py 生成），不代表实测资料。本文件为一个 HTML：数据、代码、图片、音视频均内嵌，离线可用；在线底图需联网。</div>
+</footer>
+
+<aside class="drawer" id="drawer" aria-hidden="true" hidden>
+  <button class="btn sm x" id="drawer-x">返回</button>
+  <div id="drawer-body"></div>
+</aside>
+
+<nav class="tabbar" id="tabbar" aria-label="视图切换（手机）" hidden></nav>
+
+<!-- ===== 数据层：与代码分离；换数据只换这里（--update 会替换整块） ===== -->
+<!--PAYLOAD_START--><script type="application/json" id="payload">{{PAYLOAD}}</script><!--PAYLOAD_END-->
+
+<!-- ===== 媒体块：由构建脚本按 --media id=路径 自动生成 <script type="application/base64" id data-mime>，业务脚本用 b64blob(id, mime) 取 Blob URL ===== -->
+<!-- MEDIA:START --><!-- MEDIA:END -->
+
+<!-- ===== 库（本地内联，零外链） ===== -->
+<script>{{LEAFLET_JS}}</script>
+<script>{{ECHARTS_JS}}</script>
+
+<!-- ===== 外壳脚本：工具 / 视图切换 / 抽屉 / 受限模式识别 / 媒体懒加载。一般不需要改 ===== -->
+<script>
+(function () {
+  'use strict';
+  /* ---------- 工具 ---------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(v, d) { if (v == null || v === '' || isNaN(v)) return '—'; return (+v).toFixed(d == null ? 2 : d); }
+  function nfmt(v) { return v == null ? '—' : (+v).toLocaleString('zh-CN'); }
+  function b64blob(id, type) {
+    var b64 = document.getElementById(id).textContent.trim(), n = b64.length;
+    var pad = (b64.slice(-2).match(/=/g) || []).length, out = new Uint8Array(n * 3 / 4 - pad);
+    var CH = 4 * 1024 * 1024;
+    for (var off = 0; off < n; off += CH) {
+      var part = atob(b64.slice(off, off + CH));
+      for (var i = 0; i < part.length; i++) out[off * 3 / 4 + i] = part.charCodeAt(i);
+    }
+    return URL.createObjectURL(new Blob([out], { type: type }));
+  }
+  function bytes(n) { return n > 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB'; }
+  /* WGS84 → GCJ-02：只在把矢量/站点叠到高德底图时用；数据本身、经纬度显示、导出一律保持 WGS84 */
+  function wgs2gcj(lng, lat) {
+    var a = 6378245.0, ee = 0.00669342162296594323, x = lng - 105, y = lat - 35;
+    var tLat = function (x, y) { var r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x)); r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 0.6667; r += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 0.6667; r += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 0.6667; return r; };
+    var tLon = function (x, y) { var r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x)); r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 0.6667; r += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 0.6667; r += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 0.6667; return r; };
+    var dLat = tLat(x, y), dLon = tLon(x, y), radLat = lat / 180 * Math.PI, magic = Math.sin(radLat); magic = 1 - ee * magic * magic; var sq = Math.sqrt(magic);
+    dLat = (dLat * 180) / ((a * (1 - ee)) / (magic * sq) * Math.PI); dLon = (dLon * 180) / (a / sq * Math.cos(radLat) * Math.PI);
+    return [lng + dLon, lat + dLat];
+  }
+  function toGCJ(obj) {
+    if (Array.isArray(obj) && obj.length >= 2 && typeof obj[0] === 'number' && typeof obj[1] === 'number') { var g = wgs2gcj(obj[0], obj[1]); return [g[0], g[1]].concat(obj.slice(2)); }
+    if (Array.isArray(obj)) return obj.map(toGCJ);
+    if (obj && typeof obj === 'object') { var o = {}; Object.keys(obj).forEach(function (k) { o[k] = (k === 'coordinates') ? toGCJ(obj[k]) : (k === 'features' || k === 'geometry' || k === 'geometries') ? toGCJ(obj[k]) : obj[k]; }); return o; }
+    return obj;
+  }
+  var isMobile = window.matchMedia('(max-width: 768px)').matches;
+  var P = JSON.parse(document.getElementById('payload').textContent);
+  var HOOKS = {};   /* 视图首次显示时的初始化回调：HOOKS.map = function(){...} */
+  /* 内置视图图标（24×24 线框 SVG 内部标记）；业务区可追加 ICON.<id> */
+  var ICON = {
+    overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+    chart: '<path d="M3 20h18"/><path d="M4 16l5-6 4 3 7-9"/>',
+    data: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+    media: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'
+  };
+
+  /* BUSINESS:START */
+  /* 修水水系成果示例 —— 业务段（由 make_template.py 拼进骨架的 BUSINESS 区）。
+     外壳已提供：$ $$ esc fmt nfmt b64blob bytes wgs2gcj toGCJ P HOOKS isMobile openDrawer closeDrawer。
+     这里只写：VIEWS / MEDIA_SRC 配置、数据处理、各视图的 HOOKS。ES2017：不用 ?. ?? #私有字段 lookbehind */
+  var VIEWS = [{ id: 'overview', label: '总览' }, { id: 'map', label: '地图' }, { id: 'chart', label: '图表' }, { id: 'data', label: '数据' }, { id: 'media', label: '媒体' }, { id: 'calc', label: '计算' }];
+  var MEDIA_SRC = { 'v-demo': { sel: '#v', type: 'video/mp4' }, 'a-demo': { sel: '#a', type: 'audio/mpeg' } };
+
+  /* ---------- 数据 ---------- */
+  var S = P.series, byDate = {};
+  (S['虬津'].wl).forEach(function (r) { byDate[r.d] = byDate[r.d] || {}; byDate[r.d].wl = r.v; });
+  (S['虬津'].q).forEach(function (r) { byDate[r.d] = byDate[r.d] || {}; byDate[r.d].q = r.v; });
+  var rainBy = {}; (S['永修雨'].rain).forEach(function (r) { rainBy[r.d] = r.v; });
+  function extreme(arr, key, pick) {
+    var best = null; arr.forEach(function (r) { var v = r[key]; if (v == null) return; if (!best || (pick === 'max' ? v > best.v : v < best.v)) best = { v: v, d: r.d }; }); return best;
+  }
+  var maxWl = extreme(S['虬津'].wl, 'v', 'max'), maxQ = extreme(S['虬津'].q, 'v', 'max');
+  var rainTot = 0; S['永修雨'].rain.forEach(function (r) { rainTot += (r.v || 0); });
+  var totalKm = 0; P.geo.features.forEach(function (f) { totalKm += f.properties.len_km; });
+  function days() { var a = [], d0 = new Date(2024, 5, 1); for (var i = 0; i < 61; i++) { var d = new Date(d0.getTime() + i * 86400000); a.push(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)); } return a; }
+  var jf = S['靖安'].flood.filter(function (r) { return r.wl != null; }), jmax = jf.reduce(function (a, r) { return r.wl > a.wl ? r : a; }, jf[0]);
+  var jq = jf.filter(function (r) { return r.q != null; }), jqmax = jq.length ? jq.reduce(function (a, r) { return r.q > a.q ? r : a; }, jq[0]) : null;
+
+  /* ---------- 配色（河流按长度排序取色） ---------- */
+  var PAL = ['#1565c0', '#1e88e5', '#a5b8d0', '#fb8c00', '#f9a825', '#e53935', '#8e24aa', '#00897b', '#9ccc65', '#ba68c8', '#8d6e63', '#d81b60', '#5e35b1', '#00acc1', '#c0ca33'];
+  var RCOL = {};
+  P.geo.features.slice().sort(function (a, b) { return b.properties.len_km - a.properties.len_km; }).forEach(function (f, i) { RCOL[f.properties.name] = PAL[i % PAL.length]; });
+  function riverColor(n) { return RCOL[n] || '#1565c0'; }
+  function riversByLen() { return P.geo.features.slice().sort(function (a, b) { return b.properties.len_km - a.properties.len_km; }); }
+
+  /* ---------- 总览 ---------- */
+  HOOKS.overview = function () {
+    $('#kpis').innerHTML = [
+      ['河道', P.geo.features.length + ' <small>条</small>', '总长 ' + totalKm.toFixed(0) + ' km'],
+      ['测站', P.stations.length + ' <small>处</small>', '水文 ' + P.stations.filter(function (s) { return s.type === '水文'; }).length + ' · 水位 ' + P.stations.filter(function (s) { return s.type === '水位'; }).length + ' · 降水 ' + P.stations.filter(function (s) { return s.type === '降水'; }).length],
+      ['虬津 最高水位', fmt(maxWl && maxWl.v) + ' <small>m</small>', maxWl ? maxWl.d : ''],
+      ['虬津 最大流量', nfmt(maxQ && maxQ.v) + ' <small>m³/s</small>', maxQ ? maxQ.d : ''],
+      ['永修 汛期降水', rainTot.toFixed(0) + ' <small>mm</small>', S['永修雨'].rain.length + ' 个雨日'],
+      ['靖安 洪水要素', S['靖安'].flood.length + ' <small>条</small>', '小时级摘录']
+    ].map(function (k) { return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="l">' + k[2] + '</div></div>'; }).join('');
+    $('#fig').src = b64blob('img-map', 'image/webp');
+    $('#t-rivers').innerHTML = '<thead><tr><th>河流</th><th class="n">长度 km</th><th>示意</th></tr></thead><tbody>' +
+      riversByLen().map(function (f) {
+        var c = riverColor(f.properties.name);
+        return '<tr><td>' + esc(f.properties.name) + '</td><td class="n">' + f.properties.len_km.toFixed(1) + '</td><td><span style="display:inline-block;width:' + Math.max(12, f.properties.len_km / 4) + 'px;height:6px;background:' + c + ';border-radius:3px;vertical-align:middle"></span></td></tr>';
+      }).join('') + '</tbody>';
+  };
+
+  /* ---------- 地图（高德，GCJ-02：矢量与站点经 toGCJ / wgs2gcj 转换） ---------- */
+  var map = null;
+  var TYPE = { '水文': { c: '#d32f2f', r: 10 }, '水位': { c: '#1565c0', r: 9 }, '降水': { c: '#2e7d32', r: 8 } };
+  function stationHtml(s) {
+    var info = P.info[s.name] || {}, h = '<h3>' + esc(s.name) + '站</h3><div><span class="tag">' + esc(s.type) + '站</span><span class="tag">' + esc(s.mon) + '</span></div>';
+    h += '<dl><dt>河流</dt><dd>' + esc(info.river || '—') + '</dd><dt>站码</dt><dd>' + esc(info.code || '—') + '</dd><dt>经纬度</dt><dd>' + s.lon.toFixed(5) + '°E, ' + s.lat.toFixed(5) + '°N</dd>';
+    var ser = S[s.name];
+    if (ser && ser.wl) { var mx = extreme(ser.wl, 'v', 'max'), mn = extreme(ser.wl, 'v', 'min'); h += '<dt>汛期最高</dt><dd>' + fmt(mx && mx.v) + ' m（' + (mx && mx.d) + '）</dd><dt>汛期最低</dt><dd>' + fmt(mn && mn.v) + ' m（' + (mn && mn.d) + '）</dd>'; }
+    if (ser && ser.q) { var mq = extreme(ser.q, 'v', 'max'); h += '<dt>最大流量</dt><dd>' + nfmt(mq && mq.v) + ' m³/s（' + (mq && mq.d) + '）</dd>'; }
+    if (ser && ser.flood) { var f = ser.flood.filter(function (r) { return r.wl != null; }); var fw = f.reduce(function (a, r) { return r.wl > a.wl ? r : a; }, f[0]); h += '<dt>摘录最高</dt><dd>' + fmt(fw.wl) + ' m（' + esc(fw.t) + '）</dd><dt>摘录条数</dt><dd>' + f.length + '</dd>'; }
+    if (s.name === '永修') { h += '<dt>汛期降水</dt><dd>' + rainTot.toFixed(0) + ' mm（永修雨量站 ' + S['永修雨'].rain.length + ' 个雨日）</dd>'; }
+    h += '</dl><p class="note">数据：合成示意（2024-06-01 — 07-31）。</p><p><button class="btn sm" id="d-chart">查看图表</button></p>';
+    setTimeout(function () { var b = $('#d-chart'); if (b) b.addEventListener('click', function () { closeDrawer(); __report.showView('chart'); }); }, 0);
+    return h;
+  }
+  HOOKS.map = function () {
+    map = L.map('map', { preferCanvas: true, tap: true, zoomControl: false, attributionControl: false });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    var bases = {
+      '高德卫星': L.layerGroup([
+        L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 }),
+        L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 })]),
+      '高德街道': L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 })
+    };
+    var errShown = false, onTileErr = function () { if (!errShown) { errShown = true; $('#offline').hidden = false; } };
+    Object.keys(bases).forEach(function (k) { if (bases[k].eachLayer) bases[k].eachLayer(function (l) { l.on('tileerror', onTileErr); }); else bases[k].on('tileerror', onTileErr); });
+    var cur = '高德卫星'; bases[cur].addTo(map);
+    var vectors = L.layerGroup().addTo(map);
+    var rivers = L.geoJSON(toGCJ(P.geo), {
+      style: function (f) { return { color: riverColor(f.properties.name), weight: 1 + 2.4 * (f.properties.len_km / 400), opacity: 0.95 }; },
+      onEachFeature: function (f, l) { l.bindTooltip(esc(f.properties.name) + ' · ' + f.properties.len_km + ' km', { sticky: true }); }
+    }).addTo(vectors);
+    P.stations.forEach(function (s) {
+      var t = TYPE[s.type] || TYPE['水位']; var ll = wgs2gcj(s.lon, s.lat); var latlng = [ll[1], ll[0]];
+      var hit = L.circleMarker(latlng, { radius: Math.max(22, t.r * 2.2), opacity: 0, fillOpacity: 0, interactive: true });
+      var dot = L.circleMarker(latlng, { radius: t.r, color: '#fff', weight: 2, fillColor: t.c, fillOpacity: 1 });
+      var show = function () { openDrawer(stationHtml(s)); map.setView(latlng, Math.max(map.getZoom(), 11)); };
+      hit.on('click', show); dot.on('click', show);
+      dot.bindTooltip(esc(s.name) + '（' + esc(s.type) + '站）');
+      vectors.addLayer(hit); vectors.addLayer(dot);
+    });
+    L.control.layers(bases, { '河道与测站': vectors }, { position: 'topleft', collapsed: true }).addTo(map);
+    map.fitBounds(rivers.getBounds().pad(0.08));
+    $('#fitAll').addEventListener('click', function () { map.fitBounds(rivers.getBounds().pad(0.08)); });
+    $$('.mapbar [data-base]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.mapbar [data-base]').forEach(function (x) { x.classList.toggle('pri', x === b); });
+        bases[cur].remove(); cur = b.getAttribute('data-base'); bases[cur].addTo(map);
+      });
+    });
+    $('#legend').innerHTML = '<b style="background:#d32f2f"></b>水文站 &nbsp;<b style="background:#1565c0"></b>水位站 &nbsp;<b style="background:#2e7d32"></b>降水站<br>' +
+      riversByLen().slice(0, isMobile ? 4 : 6).map(function (f) { return '<i style="background:' + riverColor(f.properties.name) + '"></i>' + esc(f.properties.name); }).join(' ') + '<br><span class="note">底图 © 高德</span>';
+    __report.openStation = function (n) { var s = P.stations.filter(function (x) { return x.name === n; })[0] || P.stations[0]; if (s) openDrawer(stationHtml(s)); };
+  };
+  HOOKS.resize = function () { if (map) map.invalidateSize(false); charts.forEach(function (c) { c.resize(); }); };
+
+  /* ---------- 图表 ---------- */
+  var charts = [];
+  function theme() {
+    var cs = getComputedStyle(document.documentElement);
+    return { ink: cs.getPropertyValue('--ink').trim(), ink2: cs.getPropertyValue('--ink2').trim(), ink3: cs.getPropertyValue('--ink3').trim(), line: cs.getPropertyValue('--line').trim() };
+  }
+  function buildCharts() {
+    charts.forEach(function (c) { c.dispose(); }); charts = [];
+    var T = theme(), days_ = days();
+    var lab = { color: T.ink2, fontSize: isMobile ? 10 : 11, formatter: function (v) { return v.slice(5); } };
+    var axisName = { color: T.ink3, fontSize: isMobile ? 10 : 11 };
+    var legend = { top: 0, left: 'center', itemWidth: 14, itemHeight: 8, textStyle: { color: T.ink2, fontSize: isMobile ? 10 : 12 } };
+    var G = isMobile ? 64 : 34, LR = isMobile ? 44 : 52;
+    var o1 = {
+      animation: !isMobile, tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, confine: true }, legend: legend,
+      axisPointer: { link: [{ xAxisIndex: 'all' }] },
+      grid: [{ left: LR, right: LR, top: G, height: '44%' }, { left: LR, right: LR, top: '70%', height: '16%' }],
+      xAxis: [{ type: 'category', gridIndex: 0, data: days_, boundaryGap: false, axisLabel: lab, axisLine: { lineStyle: { color: T.line } } },
+              { type: 'category', gridIndex: 1, data: days_, boundaryGap: true, axisLabel: { color: T.ink2, fontSize: isMobile ? 10 : 11, interval: 'auto', hideOverlap: true, formatter: function (v) { return v.slice(5); } }, axisLine: { lineStyle: { color: T.line } } }],
+      yAxis: [{ type: 'value', name: '水位 m', gridIndex: 0, nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { lineStyle: { color: T.line } } },
+              { type: 'value', name: '流量 m³/s', gridIndex: 0, nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { show: false } },
+              { type: 'value', name: '降水 mm', gridIndex: 1, max: 90, inverse: true, nameLocation: 'middle', nameGap: 26, nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { lineStyle: { color: T.line } } }],
+      series: [
+        { name: '虬津 水位', type: 'line', xAxisIndex: 0, yAxisIndex: 0, data: days_.map(function (d) { return byDate[d] ? byDate[d].wl : null; }), showSymbol: false, lineStyle: { width: 2.5, color: '#1565c0' }, itemStyle: { color: '#1565c0' } },
+        { name: '虬津 流量', type: 'line', xAxisIndex: 0, yAxisIndex: 1, data: days_.map(function (d) { return byDate[d] ? byDate[d].q : null; }), showSymbol: false, lineStyle: { width: 2, color: '#e8590c' }, itemStyle: { color: '#e8590c' }, areaStyle: { opacity: 0.08 } },
+        { name: '永修 降水', type: 'bar', xAxisIndex: 1, yAxisIndex: 2, data: days_.map(function (d) { return rainBy[d] || 0; }), itemStyle: { color: '#2e7d32' }, barMaxWidth: 8 }
+      ]
+    };
+    charts.push(echarts.init($('#c1'), null, { renderer: 'canvas' })); charts[0].setOption(o1);
+    var F = S['靖安'].flood;
+    var o2 = {
+      animation: !isMobile, tooltip: { trigger: 'axis', confine: true }, legend: legend,
+      grid: { left: LR, right: LR, top: G, bottom: isMobile ? 64 : 48 },
+      xAxis: { type: 'category', data: F.map(function (r) { return r.t; }), axisLabel: { color: T.ink2, fontSize: 10, hideOverlap: true, formatter: function (v) { return v.slice(5, 10); } }, axisLine: { lineStyle: { color: T.line } } },
+      yAxis: [{ type: 'value', name: '水位 m', scale: true, nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { lineStyle: { color: T.line } } },
+              { type: 'value', name: '流量 m³/s', nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { show: false } }],
+      dataZoom: [{ type: 'inside', xAxisIndex: 0 }, { type: 'slider', xAxisIndex: 0, height: 22, bottom: 8 }],
+      series: [{ name: '靖安 水位', type: 'line', data: F.map(function (r) { return r.wl; }), showSymbol: false, lineStyle: { width: 2.5, color: '#1565c0' }, itemStyle: { color: '#1565c0' } },
+               { name: '靖安 流量', type: 'line', yAxisIndex: 1, data: F.map(function (r) { return r.q; }), showSymbol: false, lineStyle: { width: 2, color: '#e8590c' }, itemStyle: { color: '#e8590c' } }]
+    };
+    charts.push(echarts.init($('#c2'), null, { renderer: 'canvas' })); charts[1].setOption(o2);
+  }
+  HOOKS.chart = function () {
+    buildCharts();
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', buildCharts); else mq.addListener(buildCharts);
+  };
+
+  /* ---------- 数据表（只展示，不做导出） ---------- */
+  HOOKS.data = function () {
+    $('#t-stations').innerHTML = '<thead><tr><th>站名</th><th>类型</th><th>河流</th><th>站码</th><th class="n">经度</th><th class="n">纬度</th><th>监测项目</th></tr></thead><tbody>' +
+      P.stations.map(function (s) { var i = P.info[s.name] || {}; return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.type) + '</td><td>' + esc(i.river || '—') + '</td><td>' + esc(i.code || '—') + '</td><td class="n">' + s.lon.toFixed(5) + '</td><td class="n">' + s.lat.toFixed(5) + '</td><td>' + esc(s.mon) + '</td></tr>'; }).join('') + '</tbody>';
+    $('#t-daily').innerHTML = '<thead><tr><th>日期</th><th class="n">水位 m</th><th class="n">流量 m³/s</th></tr></thead><tbody>' +
+      days().map(function (d) { var r = byDate[d]; return '<tr><td>' + d + '</td><td class="n">' + fmt(r ? r.wl : null) + '</td><td class="n">' + fmt(r ? r.q : null, 1) + '</td></tr>'; }).join('') + '</tbody>';
+    $('#t-stats').innerHTML = '<thead><tr><th>项目</th><th class="n">数值</th><th>出现日期/时间</th></tr></thead><tbody>' +
+      '<tr><td>虬津 最高水位 m</td><td class="n">' + fmt(maxWl && maxWl.v) + '</td><td>' + (maxWl && maxWl.d) + '</td></tr>' +
+      '<tr><td>虬津 最大流量 m³/s</td><td class="n">' + fmt(maxQ && maxQ.v, 1) + '</td><td>' + (maxQ && maxQ.d) + '</td></tr>' +
+      '<tr><td>靖安 摘录最高水位 m</td><td class="n">' + fmt(jmax && jmax.wl) + '</td><td>' + esc(jmax && jmax.t) + '</td></tr>' +
+      '<tr><td>靖安 摘录最大流量 m³/s</td><td class="n">' + fmt(jqmax && jqmax.q, 1) + '</td><td>' + esc(jqmax && jqmax.t) + '</td></tr>' +
+      '<tr><td>永修 汛期降水合计 mm</td><td class="n">' + rainTot.toFixed(1) + '</td><td>' + S['永修雨'].rain.length + ' 个雨日</td></tr></tbody>';
+  };
+
+  /* ---------- 计算 ---------- */
+  function calc() {
+    var q1 = parseFloat($('#q1').value), f1 = parseFloat($('#f1').value);
+    $('#r1').textContent = (q1 > 0 && f1 > 0) ? (q1 / f1).toFixed(4) + ' m³/s·km⁻²  ≈  ' + (q1 / f1 * 1000).toFixed(2) + ' L/(s·km²)' : '—';
+    var q2 = parseFloat($('#q2').value), t2 = parseFloat($('#t2').value);
+    $('#r2').textContent = (q2 > 0 && t2 > 0) ? (q2 * t2 * 0.36).toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + ' 万 m³' : '—';
+  }
+  HOOKS.calc = function () {
+    ['q1', 'f1', 'q2', 't2'].forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });
+    $$('[data-q],[data-f],[data-t]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.hasAttribute('data-q')) $('#q1').value = b.getAttribute('data-q');
+        if (b.hasAttribute('data-f')) $('#f1').value = b.getAttribute('data-f');
+        if (b.hasAttribute('data-t')) $('#t2').value = b.getAttribute('data-t');
+        calc();
+      });
+    });
+  };
+/* BUSINESS:END */
+
+  /* ---------- 视图切换 ---------- */
+  var VIEW_IDS = VIEWS.map(function (v) { return v.id; });
+  function buildTabs(el, withText) {
+    el.innerHTML = VIEWS.map(function (v) {
+      return '<button class="tab" data-view="' + esc(v.id) + '">' + (withText ? esc(v.label) : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICON[v.id] || ICON.overview) + '</svg><span>' + esc(v.label) + '</span>') + '</button>';
+    }).join('');
+  }
+  buildTabs($('#tabs'), true); buildTabs($('#tabbar'), false);
+  var current = VIEW_IDS[0];
+  function activate(id) {
+    if (VIEW_IDS.indexOf(id) < 0) id = VIEW_IDS[0];
+    current = id;
+    $$('.view').forEach(function (v) { v.classList.toggle('on', v.id === 'view-' + id); });
+    $$('.tab[data-view]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === id); });
+    if (HOOKS[id]) { var fn = HOOKS[id]; HOOKS[id] = null; runHook(id, fn); }   /* 首次进入才初始化（地图/图表容器此时才有尺寸） */
+    ensureMediaFor(id);
+    return id;
+  }
+  function runHook(id, fn) {
+    try { fn(); }
+    catch (e) {
+      if (window.console && console.error) console.error('视图 ' + id + ' 初始化失败:', e);
+      var view = $('#view-' + id), box = document.createElement('div');
+      box.className = 'card'; box.style.cssText = 'border-color:#f3b7b7;background:#fff3f3;color:#8a1c1c';
+      box.innerHTML = '<b>视图「' + esc(id) + '」初始化失败</b><div class="note">' + esc(e && e.message ? e.message : String(e)) + '</div>';
+      if (view) view.insertBefore(box, view.firstChild);
+    }
+  }
+  /* 打印：先把所有视图初始化一遍（懒加载的地图/图表才有内容），打印完回到原视图 */
+  window.addEventListener('beforeprint', function () {
+    VIEW_IDS.forEach(function (vid) { if (HOOKS[vid]) { var fn = HOOKS[vid]; HOOKS[vid] = null; runHook(vid, fn); } ensureMediaFor(vid); });
+    if (HOOKS.resize) { try { HOOKS.resize(); } catch (e) { /* 忽略 */ } }
+  });
+  window.addEventListener('afterprint', function () { activate(current); });
+  function showView(id) {
+    id = activate(id);
+    try { if (('#' + id) !== location.hash) history.pushState({ view: id }, '', '#' + id); } catch (e) { location.hash = id; }
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.tab[data-view]') : null;
+    if (b) showView(b.getAttribute('data-view'));
+  });
+  window.addEventListener('popstate', function () {
+    if (drawer.classList.contains('on')) { drawer.classList.remove('on'); drawer.setAttribute('aria-hidden', 'true'); return; }
+    activate((location.hash || '#' + VIEW_IDS[0]).slice(1));
+  });
+  window.addEventListener('resize', function () { if (HOOKS.resize) HOOKS.resize(); });
+
+  /* ---------- 抽屉 ---------- */
+  var drawer = $('#drawer'), drawerBody = $('#drawer-body');
+  function openDrawer(html) {
+    drawerBody.innerHTML = html;
+    drawer.classList.add('on'); drawer.setAttribute('aria-hidden', 'false');
+    try { history.pushState({ drawer: 1 }, '', location.hash); } catch (e) { /* 忽略 */ }
+    drawer.scrollTop = 0;
+  }
+  function closeDrawer(goBack) {
+    if (!drawer.classList.contains('on')) return;
+    drawer.classList.remove('on'); drawer.setAttribute('aria-hidden', 'true');
+    if (goBack !== false && history.state && history.state.drawer) history.back();
+  }
+  $('#drawer-x').addEventListener('click', function () { closeDrawer(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+
+  /* ---------- 受限模式识别（微信 / QQ / QQ空间 / TIM 内置浏览器，共用 X5/XWeb 内核；独立 QQ 浏览器不触发）：只显示一条提示，功能与普通浏览器一致 ---------- */
+  function detectApp(ua) {
+    if (/MicroMessenger/i.test(ua)) return /wxwork/i.test(ua) ? '企业微信' : '微信';
+    if (/Qzone\//i.test(ua)) return 'QQ 空间';
+    if (/\sTIM\//i.test(ua)) return 'TIM';
+    if (/\sQQ\//i.test(ua) || /V1_(IPH|AND)_SQ_/i.test(ua)) return 'QQ';
+    return '';
+  }
+  var APP = detectApp(navigator.userAgent);
+  if (APP) { $('#wx-banner').hidden = false; $('#wx-name').textContent = APP; }
+  $('#wx-banner-x').addEventListener('click', function () { $('#wx-banner').hidden = true; });
+
+  /* 数据导出（复制 / CSV 下载）已按用户决定移除：表格只展示 */
+
+  /* ---------- 媒体懒加载：按目标元素所在视图推导；解码后清空 base64 文本，降低内存峰值 ---------- */
+  var mediaDone = {};
+  function ensureMediaFor(viewId) {
+    var scope = viewId ? $('#view-' + viewId) : document;
+    Object.keys(MEDIA_SRC).forEach(function (id) {
+      var cfg = MEDIA_SRC[id]; if (mediaDone[id]) return;
+      var el = $(cfg.sel); var src = document.getElementById(id);
+      if (!el || !src || (scope && !scope.contains(el))) return;
+      var n = src.textContent.trim().length; mediaDone[id] = true;
+      el.src = b64blob(id, cfg.type);
+      var sizeEl = document.getElementById(id + '-size'); if (sizeEl) sizeEl.textContent = bytes(n * 3 / 4);
+      src.textContent = '';
+    });
+  }
+
+  /* ---------- 启动：显示外壳，进入初始视图 ---------- */
+  ['.hd', 'main', '.ft', '.tabbar', '.drawer'].forEach(function (s) { var el = $(s); if (el) el.hidden = false; });
+  window.__booted = true;   /* 启动完成：之后的运行时错误不再触发预览提醒 */
+  window.__report = { showView: showView, toGCJ: toGCJ, wgs2gcj: wgs2gcj, drawerOpen: function () { return drawer.classList.contains('on'); }, openDrawer: openDrawer, openStation: null };
+  activate((location.hash || '#' + VIEW_IDS[0]).slice(1));
+})();
+</script>
+</body>
+</html>
