@@ -20,4 +20,4 @@
 ## GitHub
 
 - 公开仓库：https://github.com/freeskychenjun/single-html-report（MIT）。公开的 `main` 只保存快照提交——开发历史的早期版本含真实水文数据，不得公开
-- 同步：开发目录 `main` 上提交后运行 `powershell -NoProfile -ExecutionPolicy Bypass -File sync_public.ps1`（`-WhatIf` 干跑）；示例数据必须是合成数据（`make_synthetic_data.py`），真实资料一律不入库
+- 同步：开发分支 `dev` 上提交后运行（本地没有 `main`：开发历史在 `dev`，快照在 `public`，`main` 只存在于远端） `powershell -NoProfile -ExecutionPolicy Bypass -File sync_public.ps1`（`-WhatIf` 干跑）；示例数据必须是合成数据（`make_synthetic_data.py`），真实资料一律不入库

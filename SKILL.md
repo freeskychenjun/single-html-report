@@ -141,4 +141,4 @@ python scripts/build_single_html.py --update 旧.html --payload 新.json [--geo 
 ```
 开发目录改 → SHT_REQUIRE_BROWSER=1 python -m unittest discover -s tests -v → git commit → powershell -NoProfile -ExecutionPolicy Bypass -File publish.ps1 -Test → cmp/哈希已由脚本比对
 ```
-`publish.ps1 -Test` 先跑回归再发布，发布后逐文件 SHA-256 比对；`-WhatIf` 干跑。执行策略为 RemoteSigned 的机器要带 `-ExecutionPolicy Bypass`。公开仓库同步用 `sync_public.ps1`（快照推送，开发历史不上传）。
+`publish.ps1 -Test` 先跑回归再发布，发布后逐文件 SHA-256 比对；`-WhatIf` 干跑。执行策略为 RemoteSigned 的机器要带 `-ExecutionPolicy Bypass`。公开仓库同步用 `sync_public.ps1`（从 `dev` 生成快照推到远端 `main`；本地没有 `main` 分支，开发历史不上传）。
