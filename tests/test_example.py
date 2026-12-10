@@ -36,6 +36,7 @@ class ExampleTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 p = pathlib.Path(d) / name; p.write_text(html, "utf-8")
                 self.assertEqual(v.verify(p, pathlib.Path(d) / "shots"), [])
+                self.assertTrue((pathlib.Path(d) / "shots" / "contact-sheet.jpg").exists(), "verify 结束后应有拼图")
 
 
 class GeneratedTemplateTest(unittest.TestCase):
@@ -58,7 +59,7 @@ class SkillMdTest(unittest.TestCase):
         self.assertTrue(md.startswith("---\n"), "缺少 frontmatter")
         self.assertIn("name: single-html-report", md.split("---")[1])
         self.assertIn("description:", md.split("---")[1])
-        for h in ["工作流", "手机适配清单", "更新", "checklist", "预览模式", "HOOKS", "MEDIA_SRC", "底图只有高德", "toGCJ", "GCJ-02"]:
+        for h in ["工作流", "手机适配清单", "更新", "checklist", "预览模式", "HOOKS", "MEDIA_SRC", "底图只有高德", "toGCJ", "GCJ-02", "按需求裁剪", "拼图", "最多 2 轮"]:
             self.assertIn(h, md, h)
 
 

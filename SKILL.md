@@ -10,15 +10,18 @@ description: 把一份成果（方案、统计、调研、图册、少量计算�
 ## 工作流
 
 1. **理解成果**：明确给谁看、装什么（数据、地图、图表、图片、视频、计算）、最重的资源是什么。
+1b. **视图按需求裁剪**：用户没提到的能力不做——没提图表就不建 `chart` 视图、删掉 `{{ECHARTS_JS}}`；没提地图就不建 `map`、删掉 `{{LEAFLET_JS}}`；没提计算就不建 `calc`。顶栏与底部 tab 由 `VIEWS` 数组决定，登记了才出现。示例有六个视图是为了演示全部能力，**不是模板要求**。
+
 2. **盘点数据与媒体**：数据整理为一个 JSON（`payload.json`），地理数据为 GeoJSON（先 `scripts/simplify_geojson.py` 简化），图片转 WebP、视频压到 H.264 720p（见"媒体规则"）。
 3. **复制骨架**：`templates/skeleton.html` → 成果目录下的 `template.html`。只改三处：`<!-- VIEWS:START/END -->` 之间的视图 HTML、`/* BUSINESS:START/END */` 之间的业务配置与逻辑、页脚数据来源文字。外壳（页头、抽屉、底部导航、提示条、预览提醒、CSP）不要动。
 4. **填 PAYLOAD**：数据不放模板，构建时由 `--payload` 注入；页面里用 `P = JSON.parse(document.getElementById('payload').textContent)` 读取（骨架已读好，直接用 `P`）。
-5. **写视图**：每个视图一个 `<section class="view" id="view-<id>">`，在 `VIEWS` 里登记 `{id, label}`（图标用外壳内置的 `ICON[id]`：overview/map/chart/data/media/calc，新图标在业务区 `ICON.<id> = '<path …/>'` 追加）。**不用图表就删掉模板里 `<script>{{ECHARTS_JS}}</script>` 那一行**（省 1 MB；check 会校验“引用了 echarts 却没注入”）。地图、图表、媒体**不要在启动时初始化**，写在 `HOOKS.<id> = function(){...}` 里，首次切到该视图时才执行（隐藏容器尺寸为 0，提前初始化地图会缩到全球、图表会建 0×0 画布）。骨架里示范的 `HOOKS.overview` **整段替换**成自己的渲染逻辑。非 media 视图里要放图片：直接在对应 `HOOKS` 里 `$('#img').src = b64blob('img-x', 'image/webp')`（`b64blob`、`$`、`esc`、`fmt`、`openDrawer` 等工具与业务区在同一闭包，直接调用）。
+5. **写视图**：每个视图一个 `<section class="view" id="view-<id>">`，在 `VIEWS` 里登记 `{id, label}`（没登记的 section 不会出现在导航里，等于没做）（图标用外壳内置的 `ICON[id]`：overview/map/chart/data/media/calc，新图标在业务区 `ICON.<id> = '<path …/>'` 追加）。**不用图表就删掉模板里 `<script>{{ECHARTS_JS}}</script>` 那一行**（省 1 MB；check 会校验“引用了 echarts 却没注入”）。地图、图表、媒体**不要在启动时初始化**，写在 `HOOKS.<id> = function(){...}` 里，首次切到该视图时才执行（隐藏容器尺寸为 0，提前初始化地图会缩到全球、图表会建 0×0 画布）。骨架里示范的 `HOOKS.overview` **整段替换**成自己的渲染逻辑。非 media 视图里要放图片：直接在对应 `HOOKS` 里 `$('#img').src = b64blob('img-x', 'image/webp')`（`b64blob`、`$`、`esc`、`fmt`、`openDrawer` 等工具与业务区在同一闭包，直接调用）。
 6. **组装**：`python scripts/build_single_html.py --template template.html --payload payload.json [--geo rivers.geojson] [--media id=路径 ...] --title 标题 --version 0.1 --author 作者 --out dist`
 7. **静态自检**：`python scripts/check_single_html.py dist/<文件>.html`（ERROR 必须清零）
-8. **浏览器验证**：`python scripts/verify_single_html.py dist/<文件>.html --shots shots`（桌面/手机/微信/QQ/Q空间/无脚本 六类上下文，约 15–20 s；六张截图必须看一遍）
-9. **实机**：手机 Chrome/Safari 开一次；要发微信就同时确认"发链接"能开。
-10. **命名与发布**：产物自动命名 `<标题>_v<主.次>_<YYYYMMDD>.html`。**发文件 = 只读版（显示提醒）；发链接 = 完整版**——放到内网/网盘/OSS 后发链接或二维码。
+8. **浏览器验证**：`python scripts/verify_single_html.py dist/<文件>.html --shots shots`（桌面/手机/微信/QQ/Q空间/深色/无脚本 上下文，约 1 分钟）。结束后看**一张拼图** `shots/contact-sheet.jpg`——它已把全部截图拼好；需要看细节再读单张。verify 已断言的东西（画布尺寸、表格非空、触控尺寸、横向溢出、外链）**不要再靠截图人工复核**。
+9. **视觉核对与止损**：看拼图只修**阻断性问题**——空白/未渲染、文字重叠到不可读、内容被裁掉看不见、地图缩放明显不对。**美观类微调（颜色、间距、字号、图例位置、标签措辞）最多 2 轮**，每轮 = 改 → build → check → verify → 看拼图；2 轮后仍不满意的点写进交付说明的"可继续优化项"直接交付，verify 通过即为完成。不要为像素级完美反复截图。
+10. **实机**：手机 Chrome/Safari 开一次；要发微信就同时确认"发链接"能开。
+11. **命名与发布**：产物自动命名 `<标题>_v<主.次>_<YYYYMMDD>.html`。**发文件 = 只读版（显示提醒）；发链接 = 完整版**——放到内网/网盘/OSS 后发链接或二维码。
 
 ## 外壳规范（骨架已实现，不要改）
 
@@ -118,7 +121,8 @@ python scripts/build_single_html.py --update 旧.html --payload 新.json [--geo 
 ## 发布前 checklist
 
 - [ ] `check_single_html.py` ERROR = 0（外链、CSP、viewport、页脚三项、视频用法、语法基线、dvh 回退、占位符、外壳 hidden、体积）
-- [ ] `verify_single_html.py` 全过，六张截图看过（桌面、手机、微信、QQ、Q空间、无脚本）
+- [ ] `verify_single_html.py` 全过，拼图 `contact-sheet.jpg` 看过一遍
+- [ ] 美观微调不超过 2 轮；未解决的点已写入交付说明
 - [ ] 无脚本截图只有"请用浏览器打开"提醒
 - [ ] 手机实机矩阵（上表第 12 项）
 - [ ] 要发微信：发链接试过一次

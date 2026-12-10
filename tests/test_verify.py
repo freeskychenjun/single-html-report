@@ -124,3 +124,26 @@ class CoverageTest(unittest.TestCase):
         for vid in ["overview", "map", "chart", "data", "media", "calc"]:
             self.assertIn(f"mobile-{vid}.png", shots, vid)
         self.assertIn("dark.png", shots); self.assertIn("print.png", shots)
+
+
+class ContactSheetTest(unittest.TestCase):
+    """审查缺口：verify 的多张截图要拼成一张，AI 一次看完。"""
+    def test_make_contact_sheet_from_fake_shots(self):
+        try:
+            from PIL import Image
+        except Exception:
+            self.skipTest("Pillow 未安装")
+        with tempfile.TemporaryDirectory() as d:
+            shots = pathlib.Path(d) / "shots"; shots.mkdir()
+            for name, size in [("desktop-overview.png", (1280, 900)), ("desktop-map.png", (1280, 900)), ("mobile-map.png", (780, 1688)), ("wechat.png", (780, 1688)), ("nojs.png", (780, 1688)), ("print.png", (1280, 3000))]:
+                Image.new("RGB", size, (200, 210, 220)).save(shots / name)
+            out = v.make_contact_sheet(shots)
+            self.assertTrue(out.exists() and out.name == "contact-sheet.jpg")
+            with Image.open(out) as im:
+                self.assertLessEqual(im.width, 1400, "拼图宽度要适合一次 read")
+                self.assertGreater(im.height, 600)
+            self.assertLess(out.stat().st_size, 1.5e6, "拼图体积要小")
+
+    def test_contact_sheet_without_shots_returns_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsNone(v.make_contact_sheet(pathlib.Path(d) / "empty"))

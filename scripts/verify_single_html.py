@@ -103,8 +103,59 @@ CHECK_CANVAS = """(id) => { const v = document.getElementById('view-' + id); if 
     .map(e => [e.tagName.toLowerCase() + (e.className ? '.' + String(e.className).split(' ')[0] : ''), e.clientWidth, e.clientHeight]); }"""
 
 
+SHEET_ORDER = ["desktop-overview", "desktop-map", "desktop-chart", "desktop-data", "desktop-media", "desktop-calc", "print", "mobile-overview", "mobile-map", "mobile-chart", "mobile-data", "mobile-media", "mobile-calc", "wechat", "qq", "qzone", "dark", "nojs"]
+MOBILE_PREFIXES = ("mobile", "wechat", "qq", "qzone", "dark", "nojs")
+
+
+def make_contact_sheet(shots: pathlib.Path):
+    """把 shots/ 下的截图拼成一张 contact-sheet.jpg（桌面格 3 列、手机格 6 列，带文件名标签），AI 一次看完。
+    需要 Pillow；没有或没有截图时返回 None。"""
+    if not shots or not shots.is_dir():
+        return None
+    files = sorted(shots.glob("*.png"), key=lambda p: (SHEET_ORDER.index(p.stem) if p.stem in SHEET_ORDER else 99, p.stem))
+    if not files:
+        return None
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return None
+    DESK, MOB, PAD, LABEL, COLS_D, COLS_M = (430, 270), (200, 433), 8, 22, 3, 6
+    rows, cur, kind = [], [], None
+    for f in files:   # 同类截图排同一行
+        k = "m" if f.stem.startswith(MOBILE_PREFIXES) else "d"
+        if kind != k and cur:
+            rows.append((kind, cur)); cur = []
+        kind = k; cur.append(f)
+    if cur:
+        rows.append((kind, cur))
+    width = max(COLS_D * (DESK[0] + PAD), COLS_M * (MOB[0] + PAD)) + PAD
+    height = sum((DESK[1] if k == "d" else MOB[1]) + LABEL + PAD + PAD for k, _ in rows) + PAD
+    sheet = Image.new("RGB", (width, height), (236, 240, 245)); draw = ImageDraw.Draw(sheet)
+    try:
+        font = ImageFont.truetype("msyh.ttc", 14)
+    except Exception:
+        font = ImageFont.load_default()
+    y = PAD
+    for k, fs in rows:
+        cw, ch = (DESK if k == "d" else MOB); cols = COLS_D if k == "d" else COLS_M; cell = cw + PAD
+        x0 = (width - min(len(fs), cols) * cell) // 2
+        for i, f in enumerate(fs):
+            if i and i % cols == 0:
+                y += ch + LABEL + PAD + PAD; x0 = PAD
+            x = x0 + (i % cols) * cell
+            draw.rectangle([x, y, x + cw, y + LABEL], fill=(21, 32, 46)); draw.text((x + 6, y + 3), f.stem, fill=(255, 255, 255), font=font)
+            try:
+                im = Image.open(f).convert("RGB"); im.thumbnail((cw, ch)); sheet.paste(im, (x + (cw - im.width) // 2, y + LABEL + (ch - im.height) // 2))
+            except Exception:
+                draw.rectangle([x, y + LABEL, x + cw, y + LABEL + ch], outline=(200, 60, 60))
+        y += ch + LABEL + PAD + PAD
+    out = shots / "contact-sheet.jpg"
+    sheet.save(out, "JPEG", quality=80, optimize=True)
+    return out
+
+
 def verify(path: pathlib.Path, shots: pathlib.Path):
-    """返回失败项列表；空 = 通过。任一上下文异常都记为失败项并继续跑其余上下文。"""
+    """返回失败项列表；空 = 通过。任一上下文异常都记为失败项并继续跑其余上下文。结束后把截图拼成 shots/contact-sheet.jpg。"""
     fails = []
     try:
         p, browser = _launch()
@@ -206,7 +257,7 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
                             for what, w, h in pg.evaluate(CHECK_CANVAS, vid):
                                 if w <= 0 or h <= 0:
                                     fails.append(f"{tag} 打印时视图 {vid} 画布/媒体 {what} 尺寸为 {w}×{h}")
-                        shots.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(shots / "print.png"), full_page=True)
+                        shots.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(shots / "print.png"))   # 首屏即可；视图可见性与画布尺寸已在上面断言
                         pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); pg.emulate_media(media="screen")
                     pg.evaluate(f"__report.showView('{initial}')"); pg.wait_for_timeout(200)
                 shots.mkdir(parents=True, exist_ok=True); pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path=str(shots / f"{name}.png"))
@@ -218,6 +269,7 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
         fails += verify_no_js(path, shots, browser)
     finally:
         browser.close(); p.stop()
+    make_contact_sheet(shots)
     return fails
 
 
@@ -234,7 +286,10 @@ def main(argv=None) -> int:
         print(fails[0]); return 2
     for f in fails:
         print("  FAIL", f)
+    sheet = pathlib.Path(a.shots) / "contact-sheet.jpg"
     print(f"验证 {pathlib.Path(a.file).name}: {'通过' if not fails else f'{len(fails)} 项失败'}（{time.time()-t0:.0f}s，截图 {a.shots}）")
+    if sheet.exists():
+        print(f"拼图: {sheet}  ← 看这一张即可，需要细节再读单张")
     return 1 if fails else 0
 
 

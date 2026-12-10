@@ -224,7 +224,8 @@ input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px soli
 
   /* BUSINESS:START */
 /* 业务配置与逻辑写在这一区（ES2017：不用可选链、空值合并、class 私有字段、RegExp lookbehind） */
-  /* VIEWS 登记 {id, label}；图标用外壳内置的 ICON（overview/map/chart/data/media/calc），新图标在业务区追加 ICON.<id> = '…' */
+  /* VIEWS 只登记用户需要的视图——没提到图表就不建 chart、没提到计算就不建 calc；下面注释里的示范按需启用，不是必选项。
+     图标用外壳内置的 ICON（overview/map/chart/data/media/calc），新图标在业务区追加 ICON.<id> = '…' */
   var VIEWS = [{ id: 'overview', label: '总览' }];
   /* MEDIA_SRC：进入 media 视图时才解码为 Blob URL；key = 媒体块 id，sel = 目标元素，type = MIME */
   var MEDIA_SRC = {};
