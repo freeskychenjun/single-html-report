@@ -25,5 +25,5 @@ try {
         if ($changed) { Write-Output "pushed -> https://github.com/freeskychenjun/single-html-report (main)" } else { Write-Output "pushed (no changes)" }
     }
 } finally {
-    git checkout -q main
+    git checkout -q dev
 }
