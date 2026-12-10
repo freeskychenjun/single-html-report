@@ -18,7 +18,7 @@ description: 把一份成果（方案、统计、调研、图册、少量计算�
 5. **写视图**：每个视图一个 `<section class="view" id="view-<id>">`，在 `VIEWS` 里登记 `{id, label}`（没登记的 section 不会出现在导航里，等于没做）（图标用外壳内置的 `ICON[id]`：overview/map/chart/data/media/calc，新图标在业务区 `ICON.<id> = '<path …/>'` 追加）。**不用图表就删掉模板里 `<script>{{ECHARTS_JS}}</script>` 那一行**（省 1 MB；check 会校验“引用了 echarts 却没注入”）。地图、图表、媒体**不要在启动时初始化**，写在 `HOOKS.<id> = function(){...}` 里，首次切到该视图时才执行（隐藏容器尺寸为 0，提前初始化地图会缩到全球、图表会建 0×0 画布）。骨架里示范的 `HOOKS.overview` **整段替换**成自己的渲染逻辑。非 media 视图里要放图片：直接在对应 `HOOKS` 里 `$('#img').src = b64blob('img-x', 'image/webp')`（`b64blob`、`$`、`esc`、`fmt`、`openDrawer` 等工具与业务区在同一闭包，直接调用）。
 6. **组装**：`python scripts/build_single_html.py --template template.html --payload payload.json [--geo rivers.geojson] [--media id=路径 ...] --title 标题 --version 0.1 --author 作者 --out dist`
 7. **静态自检**：`python scripts/check_single_html.py dist/<文件>.html`（ERROR 必须清零）
-8. **浏览器验证**：`python scripts/verify_single_html.py dist/<文件>.html --shots shots`（桌面/手机/微信/QQ/Q空间/深色/无脚本 上下文，约 1 分钟）。结束后看**一张拼图** `shots/contact-sheet.jpg`——它已把全部截图拼好；需要看细节再读单张。verify 已断言的东西（画布尺寸、表格非空、触控尺寸、横向溢出、外链）**不要再靠截图人工复核**。
+8. **浏览器验证**：运行前确认解释器带 playwright（`python -c "import playwright"`），没有就换有的解释器或 `pip install playwright`。`python scripts/verify_single_html.py dist/<文件>.html --shots shots`（桌面/手机/微信/QQ/Q空间/深色/无脚本 上下文，约 1 分钟）。**没有视觉能力的 agent**：不要跳过核对，改用 playwright 读 DOM 做功能级自检（KPI 数量、表格行数、抽屉开关、标签数量）替代看图。结束后看**一张拼图** `shots/contact-sheet.jpg`——它已把全部截图拼好；需要看细节再读单张。verify 已断言的东西（画布尺寸、表格非空、触控尺寸、横向溢出、外链）**不要再靠截图人工复核**。
 9. **视觉核对与止损**：看拼图只修**阻断性问题**——空白/未渲染、文字重叠到不可读、内容被裁掉看不见、地图缩放明显不对。**美观类微调（颜色、间距、字号、图例位置、标签措辞）最多 2 轮**，每轮 = 改 → build → check → verify → 看拼图；2 轮后仍不满意的点写进交付说明的"可继续优化项"直接交付，verify 通过即为完成。不要为像素级完美反复截图。
 10. **实机**：手机 Chrome/Safari 开一次；要发微信就同时确认"发链接"能开。
 11. **命名与发布**：产物自动命名 `<标题>_v<主.次>_<YYYYMMDD>.html`。**发文件 = 只读版（显示提醒）；发链接 = 完整版**——放到内网/网盘/OSS 后发链接或二维码。
@@ -84,6 +84,11 @@ description: 把一份成果（方案、统计、调研、图册、少量计算�
 - CSP `img-src` 放行 `https://*.is.autonavi.com`（骨架已含）
 - 署名用纯文字"底图 © 高德"放图例，不用外链；图层用 `L.control.layers`，默认折叠；地图容器 `isolation:isolate`；标记外叠透明大圆作触控热区
 
+**地图易错点（实测踩过）**
+- `getBounds()` 只在 `L.featureGroup()` 上，`L.layerGroup()` 没有——矢量容器用 `featureGroup`，否则 `fitBounds` 抛错、整图空白（check 会 WARN）。图层为空时 `getBounds()` 也无效（`Bounds are not valid`）：先加图层再 `fitBounds`
+- `tileerror` / `tileload` 是 tileLayer 自己的事件，**不冒泡到 map**：`map.on('tileerror')` 收不到，要逐个挂到 tileLayer（layerGroup 用 `eachLayer`/`getLayers()`）
+- GCJ-02 纠偏要覆盖**每一个**上图的几何入口——最容易漏的是 `L.geoJSON(原始数据)`、`L.polygon(原始坐标)` 这类直接吃数据的写法。画完抽查一条线的首点与 `wgs2gcj(原首点)` 是否一致（漏转偏差约 500–700 m，一眼可见）
+
 ## 图表 / 表格规范
 
 - ECharts 颜色与外壳变量一致；手机关动画
@@ -135,7 +140,7 @@ python scripts/build_single_html.py --update 旧.html --payload 新.json [--geo 
 |---|---|---|
 | `scripts/build_single_html.py` | 组装 / `--update` 就地换数据 | 标准库 |
 | `scripts/check_single_html.py` | 静态自检，ERROR → 退出 1 | 标准库 |
-| `scripts/verify_single_html.py` | 浏览器自动化验证（**确定性离线**：阻断 file: 以外的请求，内网也能跑），截图到 `--shots` | playwright + 系统 Edge（`channel="msedge"`） |
+| `scripts/verify_single_html.py` | 浏览器自动化验证（**确定性离线**：阻断 file: 以外的请求，内网也能跑），截图拼成 `contact-sheet.jpg` | playwright + 系统 Edge（`channel="msedge"`）；离线横幅断言等待很短，`tileerror` 触发的提示不要加延迟 |
 | `scripts/simplify_geojson.py` | DP 简化 + 坐标精度 | 标准库 |
 
 回归：`python -m unittest discover -s tests -v`（含 `examples/xiushui` 重建；约 6–7 分钟，浏览器测试占大头）。**本机/CI 必须设 `SHT_REQUIRE_BROWSER=1`**：playwright 缺失时直接报错，而不是静默跳过让“全绿”失真。库版本与许可见 `vendor/VERSIONS.md`。

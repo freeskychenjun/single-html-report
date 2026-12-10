@@ -130,6 +130,11 @@ def check(html: str, max_file_mb: float = 30, max_video_mb: float = 15):
             issues.append(Issue("ERROR", "LIB_MISSING", "业务脚本用了 echarts 但产物未注入 ECharts（模板缺 {{ECHARTS_JS}} 或位置错误）"))
         if re.search(r"\bL\.(map|tileLayer|geoJSON|circleMarker|layerGroup)\s*\(", code) and "Leaflet 1." not in html:
             issues.append(Issue("ERROR", "LIB_MISSING", "业务脚本用了 Leaflet 但产物未注入（模板缺 {{LEAFLET_JS}}）"))
+    for js in _business_scripts(html):
+        code = _strip_strings(js)
+        for m in re.finditer(r"(\b[A-Za-z_$][\w$]*)\s*=\s*L\.layerGroup\s*\(", code):
+            if re.search(r"\b" + re.escape(m.group(1)) + r"\.getBounds\s*\(", code):
+                issues.append(Issue("WARN", "LAYERGROUP_BOUNDS", f"{m.group(1)} = L.layerGroup() 没有 getBounds()（只在 featureGroup 上），fitBounds 会抛错整图空白"))
     # 视频用法
     for m in re.finditer(r"<video\b[^>]*>", html):
         tag = m.group(0)

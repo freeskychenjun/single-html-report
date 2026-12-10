@@ -142,3 +142,11 @@ class SkeletonHardeningTest(unittest.TestCase):
                 br.close()
         for name, w, h in json.loads(sizes):
             self.assertGreaterEqual(w, 44, f"{name} 宽 {w}"); self.assertGreaterEqual(h, 44, f"{name} 高 {h}")
+
+
+class SkeletonDemoTest(unittest.TestCase):
+    def test_map_demo_uses_featureGroup_for_getBounds(self):
+        import re
+        demo = SKEL[SKEL.index("地图示范"):SKEL.index("示范：总览渲染")]
+        self.assertNotRegex(demo, r"L\.layerGroup\(\)[^;]*;\s*", "示范里的矢量容器应为 featureGroup")
+        self.assertIn("L.featureGroup()", demo, "getBounds 只在 featureGroup 上")

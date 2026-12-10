@@ -144,3 +144,14 @@ class LibInjectionTest(unittest.TestCase):
         html = re.sub(r"<script>(?:(?!</script>).)*?" + re.escape(head) + r"(?:(?!</script>).)*?</script>", "", html, count=1, flags=re.S)
         self.assertNotIn(c._fingerprint("echarts/echarts.min.js"), re.sub(r"\s+", "", html), "未能移除 ECharts 库块")
         self.assertIn("LIB_MISSING", codes(c.check(html)))
+
+
+class LeafletPitfallTest(unittest.TestCase):
+    """hermes 实测踩坑：L.layerGroup 没有 getBounds（只有 featureGroup 有），照抄会整图空白。"""
+    def test_layergroup_getbounds_is_warned(self):
+        html = good_html().replace("Object.keys(P)", "var v = L.layerGroup(); var m = L.map(document.body); m.fitBounds(v.getBounds()); Object.keys(P)")
+        self.assertIn("LAYERGROUP_BOUNDS", codes(c.check(html)))
+
+    def test_featuregroup_getbounds_is_fine(self):
+        html = good_html().replace("Object.keys(P)", "var v = L.featureGroup([L.circleMarker([29,115])]); var m = L.map(document.body); m.fitBounds(v.getBounds()); Object.keys(P)")
+        self.assertNotIn("LAYERGROUP_BOUNDS", codes(c.check(html)))
