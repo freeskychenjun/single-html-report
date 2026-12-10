@@ -66,3 +66,16 @@ class SkillMdTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DataChainGuidanceTest(unittest.TestCase):
+    """数据链路：坐标系来源确认、tolerance 按比例尺——规范里必须有可执行的指引。"""
+    def test_skill_documents_coordinate_source_confirmation(self):
+        md = (ROOT / "SKILL.md").read_text("utf-8")
+        for needle in ["坐标来源", "GCJ-02", "BD-09", "不要再转", "tolerance", "z13", "抽查"]:
+            self.assertIn(needle, md, needle)
+
+    def test_skill_gives_tolerance_by_scale(self):
+        md = (ROOT / "SKILL.md").read_text("utf-8")
+        for needle in ["0.0008", "0.0002", "0.00005", "z13", "比例尺"]:
+            self.assertIn(needle, md, needle)

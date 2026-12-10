@@ -128,6 +128,33 @@ def do_geom(g, tolerance: float, precision: int):
     return {**g, "coordinates": _map_lines(c, lambda pts: _simplify_line(pts, tolerance, precision))}
 
 
+CHINA_LNG, CHINA_LAT = (73.0, 136.0), (3.0, 54.0)
+
+
+def extent_problems(obj, limit: int = 5):
+    """抽查坐标是否在中国范围内：不在范围多半是经纬度顺序颠倒或坐标系不对。返回问题描述列表。"""
+    bad = []
+
+    def walk(o):
+        if len(bad) >= limit:
+            return
+        if _is_point(o):
+            lng, lat = o[0], o[1]
+            if not (CHINA_LNG[0] <= lng <= CHINA_LNG[1] and CHINA_LAT[0] <= lat <= CHINA_LAT[1]):
+                bad.append(f"[{lng}, {lat}] 不在中国经纬度范围内（经度 {CHINA_LNG[0]}–{CHINA_LNG[1]}，纬度 {CHINA_LAT[0]}–{CHINA_LAT[1]}）——检查经纬度顺序或坐标系")
+            return
+        if isinstance(o, list):
+            for x in o:
+                walk(x)
+        elif isinstance(o, dict):
+            for k in ("coordinates", "geometry", "features", "geometries"):
+                if k in o:
+                    walk(o[k])
+
+    walk(obj)
+    return bad
+
+
 def process(obj, tolerance: float, precision: int):
     """对 FeatureCollection / Feature / 几何做 DP 简化 + 精度收敛；返回新对象。"""
     if obj.get("type") == "FeatureCollection":
@@ -165,6 +192,8 @@ def main(argv=None) -> int:
     fb = pop_fallbacks(out)
     dst = pathlib.Path(a.out); dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8", newline="\n")
+    for msg in extent_problems(out):
+        print(f"  [警告] {msg}")
     print(f"点数 {count_points(src):,} → {count_points(out):,}；字节 {pathlib.Path(a.inp).stat().st_size:,} → {dst.stat().st_size:,}；tolerance={a.tolerance} precision={a.precision}" + (f"；{fb} 个小环过简已回退原环" if fb else ""))
     return 0
 

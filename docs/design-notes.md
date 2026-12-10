@@ -29,6 +29,11 @@
 2. **真实打印是空白**：`beforeprint` 触发时 print media 仍为 false、非当前视图仍 `display:none`，地图/图表在 0 宽容器里初始化。现在 beforeprint 先给 body 加 `printing` 类（规则写在 `@media print` 之外）并强制回流，再跑钩子与 resize。
 3. **删掉 ECharts 后体积自述仍算 1.20 MB**：现在 `size_report` 按产物里实际存在的库标记计算，构建结束重写整句。
 
+## 坐标系与几何简化（数据链路）
+- **叠加到高德底图的一切必须是 GCJ-02**，数据通常存 WGS84/CGCS2000，转换只在渲染层。真正危险的不是“没转”，而是**不知道手上的数据本来是什么坐标系**：从高德取的点已是 GCJ-02，再转一次会偏约 500 m；百度取的是 BD-09，要先转 GCJ。所以在 SKILL 里先给一张“来源 → 坐标系 → 处理”的表，再给两种校验（叠图看吻合、首点与 `wgs2gcj(原首点)` 对拍）。
+- 机器护栏两条：`check` 对 `L.geoJSON/L.polygon/L.polyline` 未经过 `toGCJ/wgs2gcj` 报 `GCJ_RAW_GEOMETRY`（WARN）；`simplify_geojson` 抽查坐标是否落在中国的经度 73–136 / 纬度 3–54，越界通常意味着经纬度顺序颠倒或坐标系不对。
+- tolerance 不能写成一个定值：`fitBounds` 按数据范围自动定级，小流域常落在 z14–z16，80 m 的容差会削掉河弯、让测站脱离河道。规范里按 z13 / z14–z16 / 单库场地给 0.0008 / 0.0002 / 0.00005 三档。
+
 ## 视觉核对的成本
 - 一次真实任务（进贤县水库，deepseek-v4.1-flash）72 分钟里 42 分钟花在视觉迭代：verify 跑 4 次、自写 7 个截图脚本、逐张 read 21 张截图、微调 10 轮。所以 verify 结束时把全部截图拼成一张 `contact-sheet.jpg`（看一张），SKILL 规定只修阻断性问题、美观微调最多 2 轮。
 

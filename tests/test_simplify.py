@@ -98,3 +98,23 @@ class SimplifyCorrectnessTest(unittest.TestCase):
         out = sg.process({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring]}}, 0.001, 5)
         r = out["geometry"]["coordinates"][0]
         self.assertLess(len(r), len(ring)); self.assertEqual(r[0], r[-1]); self.assertGreaterEqual(len(r), 4)
+
+
+class ExtentSanityTest(unittest.TestCase):
+    """坐标顺序/坐标系明显不对时要报警（GitHub 上公开的审阅也提过这一点）。"""
+    def test_china_extent_ok(self):
+        self.assertEqual(sg.extent_problems(sg.process({"type": "Point", "coordinates": [115.0, 29.0]}, 0.0008, 5)["coordinates"] and {"type": "Point", "coordinates": [115.0, 29.0]}), [])
+
+    def test_swapped_lng_lat_is_flagged(self):
+        p = sg.extent_problems({"type": "Point", "coordinates": [29.0, 115.0]})
+        self.assertTrue(p, "纬度 115 / 经度 29 明显是顺序反了")
+
+    def test_outside_china_is_flagged(self):
+        self.assertTrue(sg.extent_problems({"type": "Point", "coordinates": [-0.12, 51.5]}), "伦敦坐标不在中国范围")
+
+    def test_collection_points_counted(self):
+        fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [115.0, 29.0]}},
+                                                          {"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [29.0, 115.0]}}]}
+        probs = sg.extent_problems(fc)
+        self.assertEqual(len(probs), 1)
+        self.assertIn("29", probs[0])

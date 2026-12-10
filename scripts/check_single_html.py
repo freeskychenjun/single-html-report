@@ -135,6 +135,13 @@ def check(html: str, max_file_mb: float = 30, max_video_mb: float = 15):
         for m in re.finditer(r"(\b[A-Za-z_$][\w$]*)\s*=\s*L\.layerGroup\s*\(", code):
             if re.search(r"\b" + re.escape(m.group(1)) + r"\.getBounds\s*\(", code):
                 issues.append(Issue("WARN", "LAYERGROUP_BOUNDS", f"{m.group(1)} = L.layerGroup() 没有 getBounds()（只在 featureGroup 上），fitBounds 会抛错整图空白"))
+    # 高德底图是 GCJ-02：直接把原始几何喂给 Leaflet 的绘制入口，多半漏了转换（偏差约 500–700 m）
+    for js in _business_scripts(html):
+        code = _strip_strings(js)
+        for m in re.finditer(r"\bL\.(geoJSON|polygon|polyline)\s*\(\s*([^)]{0,60})", code):
+            arg = m.group(2).strip()
+            if arg and not re.match(r"^(toGCJ|wgs2gcj)\s*\(", arg):
+                issues.append(Issue("WARN", "GCJ_RAW_GEOMETRY", f"L.{m.group(1)}({arg.split(',')[0][:40]}…) 未经 toGCJ/wgs2gcj：高德是 GCJ-02，原始 WGS84 几何会偏 500–700 m"))
     # 视频用法
     for m in re.finditer(r"<video\b[^>]*>", html):
         tag = m.group(0)

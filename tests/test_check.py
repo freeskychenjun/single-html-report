@@ -155,3 +155,26 @@ class LeafletPitfallTest(unittest.TestCase):
     def test_featuregroup_getbounds_is_fine(self):
         html = good_html().replace("Object.keys(P)", "var v = L.featureGroup([L.circleMarker([29,115])]); var m = L.map(document.body); m.fitBounds(v.getBounds()); Object.keys(P)")
         self.assertNotIn("LAYERGROUP_BOUNDS", codes(c.check(html)))
+
+
+class GcjGuardTest(unittest.TestCase):
+    """给矢量入口加护栏：叠到高德底图的几何必须经过 toGCJ/wgs2gcj。"""
+    def build_with(self, inject):
+        return b.build((FX / "mini_template.html").read_text("utf-8").replace("Object.keys(P)", inject + "Object.keys(P)"), {"a": 1}, None, {}, META, ROOT / "vendor")
+
+    def test_raw_geojson_is_warned(self):
+        self.assertIn("GCJ_RAW_GEOMETRY", codes(c.check(self.build_with("L.geoJSON(P.geo, {}); "))))
+
+    def test_converted_geojson_is_fine(self):
+        self.assertNotIn("GCJ_RAW_GEOMETRY", codes(c.check(self.build_with("L.geoJSON(toGCJ(P.geo), {}); "))))
+
+    def test_raw_polygon_and_polyline_warned(self):
+        for call in ["L.polygon(pts).addTo(m); ", "L.polyline(pts).addTo(m); "]:
+            self.assertIn("GCJ_RAW_GEOMETRY", codes(c.check(self.build_with(call))), call)
+
+    def test_converted_polygon_is_fine(self):
+        self.assertNotIn("GCJ_RAW_GEOMETRY", codes(c.check(self.build_with("L.polygon(toGCJ(pts)).addTo(m); "))))
+
+    def test_warning_names_the_line(self):
+        msg = [i for i in c.check(self.build_with("L.geoJSON(rawFeat, {}); ")) if i.code == "GCJ_RAW_GEOMETRY"][0].message
+        self.assertIn("rawFeat", msg)
