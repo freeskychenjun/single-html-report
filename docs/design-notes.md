@@ -23,6 +23,12 @@
 ## 表格只展示
 - 用户 2026-12-09 决定：不做复制 / CSV / Excel 导出。原先的复制到剪贴板（`execCommand` 兜底）与 CSV 下载连同受限模式的下载引导一并移除，骨架少了一组工具函数和一处提示。
 
+## “检查全绿、成品是坏的”这一类
+下一轮审阅实测到三条，已修并各有回归：
+1. **钩子抛错时 verify 仍判通过**：`CHECK_CANVAS` 只量“存在的元素”，钩子抛错后视图里既无 canvas 也无 leaflet 容器，断言全部落空。现在错误卡片带 `data-hook-error`，verify 断言其数量为 0；另加“有 `#map` 就必须有 `.leaflet-container`、有 `.c` 就必须有 canvas”，覆盖钩子静默失败。
+2. **真实打印是空白**：`beforeprint` 触发时 print media 仍为 false、非当前视图仍 `display:none`，地图/图表在 0 宽容器里初始化。现在 beforeprint 先给 body 加 `printing` 类（规则写在 `@media print` 之外）并强制回流，再跑钩子与 resize。
+3. **删掉 ECharts 后体积自述仍算 1.20 MB**：现在 `size_report` 按产物里实际存在的库标记计算，构建结束重写整句。
+
 ## 视觉核对的成本
 - 一次真实任务（进贤县水库，deepseek-v4.1-flash）72 分钟里 42 分钟花在视觉迭代：verify 跑 4 次、自写 7 个截图脚本、逐张 read 21 张截图、微调 10 轮。所以 verify 结束时把全部截图拼成一张 `contact-sheet.jpg`（看一张），SKILL 规定只修阻断性问题、美观微调最多 2 轮。
 

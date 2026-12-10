@@ -107,7 +107,7 @@ class LexerScanTest(unittest.TestCase):
     """P0-3：语法基线扫描要能在字符串/模板/正则/注释共存的代码里正确识别 ES2020 记号。"""
     def build_with(self, inject):
         return b.build((FX / "mini_template.html").read_text("utf-8").replace("Object.keys(P)", inject + "Object.keys(P)"), {"a": 1}, None, {}, META, ROOT / "vendor")
-        return b.build(good_html().replace("</body>", "") .replace("__report = {", "var __x = 1; " + inject + " window.__keep = 1; __report = {"), PAY, None, {}, META, ROOT / "vendor") if False else b.build((FX / "mini_template.html").read_text("utf-8").replace("Object.keys(P)", inject + "Object.keys(P)"), PAY, None, {}, META, ROOT / "vendor")
+        return b.build((FX / "mini_template.html").read_text("utf-8").replace("Object.keys(P)", inject + "Object.keys(P)"), PAY, None, {}, META, ROOT / "vendor")
 
     def test_string_with_double_slash_does_not_hide_optional_chaining(self):
         self.assertIn("SYNTAX_ES2020", codes(c.check(self.build_with("var u = 'a//b'; (P.a)?.b; "))))

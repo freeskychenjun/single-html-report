@@ -59,8 +59,13 @@ def media_block(media: dict):
     return "\n".join(out), b64_len
 
 
-def size_info(lib_b: int, media_b: int, pay_b: int) -> str:
-    return ("本文件约 __TOTAL__：库代码（Leaflet / ECharts）%.2f MB · 媒体 %.2f MB · 数据 %.0f KB · 其余为页面代码。"
+def lib_label(html: str) -> str:
+    names = [n for rel, n in (("leaflet/leaflet.js", "Leaflet"), ("echarts/echarts.min.js", "ECharts")) if LIB_MARKERS[rel] in html]
+    return " / ".join(names) or "无"
+
+
+def size_info(lib_b: int, media_b: int, pay_b: int, label: str = "Leaflet / ECharts") -> str:
+    return (f"本文件约 __TOTAL__：库代码（{label}）%.2f MB · 媒体 %.2f MB · 数据 %.0f KB · 其余为页面代码。"
             % (lib_b / 1e6, media_b / 1e6, pay_b / 1e3))
 
 
@@ -93,6 +98,7 @@ def build(template: str, payload: dict, geo, media: dict, meta: dict, vendor_dir
     for k, v in parts.items():
         html = html.replace("{{" + k + "}}", v)
     html = html.replace("__TOTAL__", "%.2f MB（其中 base64 媒体 %.2f MB）" % (len(html.encode("utf-8")) / 1e6, media_b64_len / 1e6))
+    html = refresh_size_info(html)   # 按实际注入的库重算"库代码（…）X MB"，与体积构成一致
     left = re.findall(r"\{\{[A-Z_]+\}\}|__TOTAL__", html)
     if left:
         raise ValueError(f"模板占位符未被替换: {sorted(set(left))}")
@@ -106,8 +112,20 @@ _MEDIA_RE = re.compile(r'<script type="application/base64"[^>]*>(.*?)</script>',
 _PAYLOAD_RE = re.compile(re.escape(PAYLOAD_START) + r"\s*<script[^>]*>(.*?)</script>\s*" + re.escape(PAYLOAD_END), re.S)
 
 
+LIB_MARKERS = {"leaflet/leaflet.js": "Leaflet 1.", "leaflet/leaflet.css": ".leaflet-pane", "echarts/echarts.min.js": "Licensed to the Apache Software Foundation"}
+
+
+def library_bytes(html: str, vendor_dir: pathlib.Path = ROOT_VENDOR) -> int:
+    """按产物里**实际存在**的库计算体积：删掉 {{ECHARTS_JS}} 后不能再把 ECharts 计进去。"""
+    total = 0
+    for rel, marker in LIB_MARKERS.items():
+        if marker in html:
+            total += len((vendor_dir / rel).read_text("utf-8").encode("utf-8"))
+    return total
+
+
 def size_report(html: str, vendor_dir: pathlib.Path = ROOT_VENDOR) -> dict:
-    lib = sum(len((vendor_dir / p).read_text("utf-8").encode("utf-8")) for p in ["leaflet/leaflet.js", "leaflet/leaflet.css", "echarts/echarts.min.js"])
+    lib = library_bytes(html, vendor_dir)
     media_b = sum(len(m) for m in _MEDIA_RE.findall(html))
     pm = _PAYLOAD_RE.search(html)
     pay_b = len(pm.group(1).encode("utf-8")) if pm else 0
@@ -150,7 +168,7 @@ SIZE_INFO_RE = re.compile(r"本文件约 [^<]*?其余为页面代码。")
 def refresh_size_info(html: str) -> str:
     """更新数据后重算"本文件约 X MB"自述。"""
     r = size_report(html)
-    new = size_info(r["lib_bytes"], round(r["media_b64_bytes"] * 3 / 4), r["payload_bytes"]).replace("__TOTAL__", "%.2f MB（其中 base64 媒体 %.2f MB）" % (r["total_bytes"] / 1e6, r["media_b64_bytes"] / 1e6))
+    new = size_info(r["lib_bytes"], round(r["media_b64_bytes"] * 3 / 4), r["payload_bytes"], lib_label(html)).replace("__TOTAL__", "%.2f MB（其中 base64 媒体 %.2f MB）" % (r["total_bytes"] / 1e6, r["media_b64_bytes"] / 1e6))
     return SIZE_INFO_RE.sub(lambda _m: new, html, count=1) if SIZE_INFO_RE.search(html) else html
 
 

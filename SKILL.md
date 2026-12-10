@@ -20,6 +20,7 @@ description: 把一份成果（方案、统计、调研、图册、少量计算�
 7. **静态自检**：`python scripts/check_single_html.py dist/<文件>.html`（ERROR 必须清零）
 8. **浏览器验证**：运行前确认解释器带 playwright（`python -c "import playwright"`），没有就换有的解释器或 `pip install playwright`。`python scripts/verify_single_html.py dist/<文件>.html --shots shots`（桌面/手机/微信/QQ/Q空间/深色/无脚本 上下文，约 1 分钟）。**没有视觉能力的 agent**：不要跳过核对，改用 playwright 读 DOM 做功能级自检（KPI 数量、表格行数、抽屉开关、标签数量）替代看图。结束后看**一张拼图** `shots/contact-sheet.jpg`——它已把全部截图拼好；需要看细节再读单张。verify 已断言的东西（画布尺寸、表格非空、触控尺寸、横向溢出、外链）**不要再靠截图人工复核**。
 9. **视觉核对与止损**：看拼图只修**阻断性问题**——空白/未渲染、文字重叠到不可读、内容被裁掉看不见、地图缩放明显不对。**美观类微调（颜色、间距、字号、图例位置、标签措辞）最多 2 轮**，每轮 = 改 → build → check → verify → 看拼图；2 轮后仍不满意的点写进交付说明的"可继续优化项"直接交付，verify 通过即为完成。不要为像素级完美反复截图。
+9b. **打印**：文件要归档打印时，在浏览器里按一次 Ctrl+P 看预览——`beforeprint` 会先强制显示全部视图并初始化，地图与图表应当有内容（骨架已处理；这是以前会空白的地方）。
 10. **实机**：手机 Chrome/Safari 开一次；要发微信就同时确认"发链接"能开。
 11. **命名与发布**：产物自动命名 `<标题>_v<主.次>_<YYYYMMDD>.html`。**发文件 = 只读版（显示提醒）；发链接 = 完整版**——放到内网/网盘/OSS 后发链接或二维码。
 
@@ -85,6 +86,7 @@ description: 把一份成果（方案、统计、调研、图册、少量计算�
 - 署名用纯文字"底图 © 高德"放图例，不用外链；图层用 `L.control.layers`，默认折叠；地图容器 `isolation:isolate`；标记外叠透明大圆作触控热区
 
 **地图易错点（实测踩过）**
+- 钩子抛错时外壳会在视图里插一张红色错误卡片（带 `data-hook-error`），verify 判失败——**不要为了让 verify 变绿而去掉这个标记**
 - `getBounds()` 只在 `L.featureGroup()` 上，`L.layerGroup()` 没有——矢量容器用 `featureGroup`，否则 `fitBounds` 抛错、整图空白（check 会 WARN）。图层为空时 `getBounds()` 也无效（`Bounds are not valid`）：先加图层再 `fitBounds`
 - `tileerror` / `tileload` 是 tileLayer 自己的事件，**不冒泡到 map**：`map.on('tileerror')` 收不到，要逐个挂到 tileLayer（layerGroup 用 `eachLayer`/`getLayers()`）
 - GCJ-02 纠偏要覆盖**每一个**上图的几何入口——最容易漏的是 `L.geoJSON(原始数据)`、`L.polygon(原始坐标)` 这类直接吃数据的写法。画完抽查一条线的首点与 `wgs2gcj(原首点)` 是否一致（漏转偏差约 500–700 m，一眼可见）
@@ -126,7 +128,8 @@ python scripts/build_single_html.py --update 旧.html --payload 新.json [--geo 
 ## 发布前 checklist
 
 - [ ] `check_single_html.py` ERROR = 0（外链、CSP、viewport、页脚三项、视频用法、语法基线、dvh 回退、占位符、外壳 hidden、体积）
-- [ ] `verify_single_html.py` 全过，拼图 `contact-sheet.jpg` 看过一遍
+- [ ] `verify_single_html.py` 全过（含“无红卡/地图有 leaflet/图表有 canvas”三条），拼图 `contact-sheet.jpg` 看过一遍
+- [ ] 要打印归档的，Ctrl+P 预览确认地图与图表有内容
 - [ ] 美观微调不超过 2 轮；未解决的点已写入交付说明
 - [ ] 无脚本截图只有"请用浏览器打开"提醒
 - [ ] 手机实机矩阵（上表第 12 项）

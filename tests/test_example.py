@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """examples/xiushui：按 README 一条命令重建，过静态与动态检查；SKILL.md 章节齐全。"""
+import os
 import pathlib, re, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

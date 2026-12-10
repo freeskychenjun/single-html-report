@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """skeleton.html：可组装、可过静态/动态检查、无业务残留、带全部标记与钩子。"""
+import os
 import json, pathlib, re, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -152,3 +153,49 @@ class SkeletonDemoTest(unittest.TestCase):
         self.assertIn("L.featureGroup()", demo, "getBounds 只在 featureGroup 上")
         block = SKEL[SKEL.index("  /* 地图示范"):SKEL.index("  */\n", SKEL.index("  /* 地图示范"))]
         self.assertNotIn("/*", block[len("  /* 地图示范"):], "示范块注释内不得再嵌 /*（会提前结束注释，把示范代码变成真代码）")
+
+
+class PrintRealPathTest(unittest.TestCase):
+    """MiniMax 实测：真实打印时 beforeprint 触发时 print media 仍为 false、非当前视图 display:none，
+    地图/图表在 0 宽容器里初始化 → 打印出来是空白。"""
+    def test_beforeprint_forces_views_visible_before_hooks(self):
+        import re
+        h = SKEL[SKEL.index("window.addEventListener('beforeprint'"):SKEL.index("window.addEventListener('afterprint'")]
+        self.assertIn("printing", h, "beforeprint 里要给 body 加 printing 类强制显示全部视图")
+        self.assertRegex(h, r"offsetHeight|requestAnimationFrame|getComputedStyle", "加类后要强制回流再初始化，否则量到 0")
+        self.assertIn(".printing .view{display:block!important}", SKEL, "需要 .printing .view{display:block!important} 规则（写在 @media print 之外）")
+        rule_at = SKEL.index(".printing .view{display:block!important}")
+        self.assertLess(rule_at, SKEL.rindex("</style>"), "规则必须在样式表里")
+        self.assertNotIn("@media print{.printing .view", SKEL, "不能只写在 @media print 里：beforeprint 时 print media 还没生效")
+
+    @unittest.skipUnless(HAS_PW, "playwright 未安装")
+    def test_beforeprint_yields_sized_canvases(self):
+        """只访问过总览就打印：地图与图表必须已经初始化出有尺寸的画布（真实打印路径）。"""
+        from playwright.sync_api import sync_playwright
+        from test_example import rebuild
+        html, name = rebuild()
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / name; p.write_text(html, "utf-8")
+            with sync_playwright() as pw:
+                br = pw.chromium.launch(channel="msedge"); pg = br.new_page(viewport={"width": 1280, "height": 900})
+                pg.goto(p.resolve().as_uri()); pg.wait_for_load_state("load"); pg.wait_for_timeout(600)
+                pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); pg.wait_for_timeout(700)
+                info = pg.evaluate("""JSON.stringify(Array.from(document.querySelectorAll('.view')).map(v => [v.id,
+                    getComputedStyle(v).display,
+                    (v.querySelector('canvas') || {clientWidth: 0}).clientWidth,
+                    (v.querySelector('.leaflet-container') || {clientWidth: 0}).clientWidth]))""")
+                body_cls = pg.evaluate("document.body.className")
+                pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); pg.wait_for_timeout(300)
+                after = pg.evaluate("document.body.className")
+                br.close()
+        self.assertIn("printing", body_cls, "打印期间 body 应带 printing 类")
+        self.assertNotIn("printing", after, "打印结束应移除 printing")
+        rows = json.loads(info)
+        for vid, disp, cw, mw in rows:
+            self.assertEqual(disp, "block", f"{vid} 打印时应可见（beforeprint 时 print media 还没生效）")
+        chart = [r for r in rows if r[0] == "view-chart"][0]
+        mapa = [r for r in rows if r[0] == "view-map"][0]
+        self.assertGreater(chart[2], 50, f"图表画布宽度应为正: {chart}")
+        self.assertGreater(mapa[3], 50, f"地图容器宽度应为正: {mapa}")
+
+

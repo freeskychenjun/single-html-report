@@ -83,7 +83,6 @@ input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px soli
 #fallback{display:block}
 .js #fallback{display:none}
 .tabbar:empty,.tabs:empty{display:none}
-/* ===== 手机 ===== */
 @media (max-width:768px){
  .hd .tabs{display:none}
  main{padding:12px 12px 16px}
@@ -98,7 +97,11 @@ input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px soli
  .charts .c{height:380px}
  .kpi .v{font-size:20px}
 }
+/* ===== 打印：printing 类必须写在 @media print 之外（beforeprint 时 print media 还没生效） ===== */
 @media print{.hd .tabs,.tabbar,.mapbar,.drawer,.btn,.hint{display:none!important}body{padding:0}.view{display:block!important;page-break-before:always}.view:first-child{page-break-before:avoid}#map{height:60vh}}
+.printing .view{display:block!important}
+/* ===== 手机 ===== */
+@media (max-width:768px){
 </style>
 <script>document.documentElement.className += ' js'; window.__booted = false; window.addEventListener('error', function () { if (window.__booted) return; var c = document.documentElement.className; document.documentElement.className = c.replace(/\bjs\b/g, '').replace(/\s+/g, ' '); });</script>
 </head>
@@ -282,16 +285,20 @@ input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px soli
       if (window.console && console.error) console.error('视图 ' + id + ' 初始化失败:', e);
       var view = $('#view-' + id), box = document.createElement('div');
       box.className = 'card'; box.style.cssText = 'border-color:#f3b7b7;background:#fff3f3;color:#8a1c1c';
+      box.setAttribute('data-hook-error', id);   /* verify 据此判失败，别去掉 */
       box.innerHTML = '<b>视图「' + esc(id) + '」初始化失败</b><div class="note">' + esc(e && e.message ? e.message : String(e)) + '</div>';
       if (view) view.insertBefore(box, view.firstChild);
     }
   }
-  /* 打印：先把所有视图初始化一遍（懒加载的地图/图表才有内容），打印完回到原视图 */
+  /* 打印：真实打印时 beforeprint 那一刻 print media 仍为 false、非当前视图仍 display:none——
+     直接跑钩子会在 0 宽容器里初始化（地图/图表打印出来是空白）。先加 printing 类强制显示全部视图、强制回流，再初始化。 */
   window.addEventListener('beforeprint', function () {
+    document.body.classList.add('printing');
+    void document.body.offsetHeight;   /* 强制回流：让全部视图先拿到宽度 */
     VIEW_IDS.forEach(function (vid) { if (HOOKS[vid]) { var fn = HOOKS[vid]; HOOKS[vid] = null; runHook(vid, fn); } ensureMediaFor(vid); });
     if (HOOKS.resize) { try { HOOKS.resize(); } catch (e) { /* 忽略 */ } }
   });
-  window.addEventListener('afterprint', function () { activate(current); });
+  window.addEventListener('afterprint', function () { document.body.classList.remove('printing'); activate(current); });
   function showView(id) {
     id = activate(id);
     try { if (('#' + id) !== location.hash) history.pushState({ view: id }, '', '#' + id); } catch (e) { location.hash = id; }

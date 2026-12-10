@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """verify_single_html：浏览器自动化断言。需要 playwright + 系统 Edge。"""
+import os
 import pathlib, re, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -147,3 +148,47 @@ class ContactSheetTest(unittest.TestCase):
     def test_contact_sheet_without_shots_returns_none(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertIsNone(v.make_contact_sheet(pathlib.Path(d) / "empty"))
+
+
+class PassButBrokenTest(unittest.TestCase):
+    """MiniMax 审阅实测：钩子抛错时 verify 仍判通过（拼图里是红卡 + 灰底空白）。"""
+    @unittest.skipUnless(HAS_PW, "playwright 未安装")
+    def test_hook_error_card_fails_verify(self):
+        from test_example import rebuild
+        html, name = rebuild()
+        broken = html.replace("HOOKS.map = function () {", "HOOKS.map = function () { throw new Error('map-broken');", 1)
+        self.assertNotEqual(broken, html)
+        fails = self._fails(broken, name)
+        self.assertTrue(any(("初始化失败" in f) or ("hook-error" in f) or ("data-hook-error" in f) for f in fails), fails)
+
+    @unittest.skipUnless(HAS_PW, "playwright 未安装")
+    def test_map_container_without_leaflet_fails(self):
+        """钩子静默失败（不抛错）时，地图容器里没有 leaflet 也必须被抓到。"""
+        from test_example import rebuild
+        html, name = rebuild()
+        silent = html.replace("HOOKS.map = function () {", "HOOKS.map = function () { return;", 1)
+        fails = self._fails(silent, name)
+        self.assertTrue(any(("leaflet" in f.lower()) or ("地图" in f) for f in fails), fails)
+
+    def _fails(self, html, name="x.html"):
+        with tempfile.TemporaryDirectory() as d:
+            return v.verify(write_tmp(html, d, name), pathlib.Path(d) / "shots")
+
+
+class ContactSheetFreshnessTest(unittest.TestCase):
+    """拼图不得捡出上一次留下的旧截图。"""
+    def test_stale_png_is_not_in_sheet(self):
+        try:
+            from PIL import Image
+        except Exception:
+            self.skipTest("Pillow 未安装")
+        with tempfile.TemporaryDirectory() as d:
+            shots = pathlib.Path(d) / "shots"; shots.mkdir()
+            fresh = shots / "desktop-overview.png"; Image.new("RGB", (1280, 900), (200, 210, 220)).save(fresh)
+            stale = shots / "old-junk.png"; Image.new("RGB", (1280, 900), (255, 0, 0)).save(stale)
+            out = v.make_contact_sheet(shots, files=[fresh])
+            self.assertTrue(out.exists())
+            from PIL import Image as I
+            with I.open(out) as im: self.assertGreater(im.height, 300)
+            # 反过来：不传 files 时按目录全量（保持向后兼容）
+            self.assertTrue(v.make_contact_sheet(shots).exists())

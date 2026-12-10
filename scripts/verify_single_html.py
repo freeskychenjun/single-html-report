@@ -34,7 +34,14 @@ def _launch():
     return p, browser
 
 
-ALLOWED_HOSTS = (".is.autonavi.com",)   # 在线底图唯一放行的域名；其余 http(s) 请求一律视为外链
+ALLOWED_HOSTS = ("is.autonavi.com",)   # 允许的域名后缀；其余 http(s) 请求一律视为外链
+
+
+def _host_allowed(url: str) -> bool:
+    """按主机名判断，不用子串（否则 https://evil.com/?x=.is.autonavi.com 会被放行）。"""
+    from urllib.parse import urlsplit
+    host = (urlsplit(url).hostname or "").lower()
+    return any(host == h or host.endswith("." + h) for h in ALLOWED_HOSTS)
 
 
 def _page(browser, url, kwargs, js=True):
@@ -61,7 +68,7 @@ def _page(browser, url, kwargs, js=True):
     return ctx, pg, errs, blocked
 
 
-def verify_no_js(path: pathlib.Path, shots: pathlib.Path, browser=None):
+def verify_no_js(path: pathlib.Path, shots: pathlib.Path, browser=None, written=None):
     """模拟微信文件预览：无 JS 时只应看到 #fallback，外壳全部不可见。"""
     fails = []; own = browser is None
     if own:
@@ -71,7 +78,8 @@ def verify_no_js(path: pathlib.Path, shots: pathlib.Path, browser=None):
             return [f"SKIP: {e}"]
     try:
         ctx, pg, _, _ = _page(browser, path.resolve().as_uri(), dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True), js=False)
-        shots.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(shots / "nojs.png"))
+        shots.mkdir(parents=True, exist_ok=True); f = shots / "nojs.png"; pg.screenshot(path=str(f))
+        if written is not None: written.append(f)
         for sel in [".hd", "main", ".ft", ".tabbar", ".drawer"]:
             if pg.locator(sel).count() and pg.locator(sel).first.is_visible():
                 fails.append(f"[nojs] {sel} 不应可见")
@@ -107,12 +115,13 @@ SHEET_ORDER = ["desktop-overview", "desktop-map", "desktop-chart", "desktop-data
 MOBILE_PREFIXES = ("mobile", "wechat", "qq", "qzone", "dark", "nojs")
 
 
-def make_contact_sheet(shots: pathlib.Path):
+def make_contact_sheet(shots: pathlib.Path, files=None):
     """把 shots/ 下的截图拼成一张 contact-sheet.jpg（桌面格 3 列、手机格 6 列，带文件名标签），AI 一次看完。
     需要 Pillow；没有或没有截图时返回 None。"""
     if not shots or not shots.is_dir():
         return None
-    files = sorted(shots.glob("*.png"), key=lambda p: (SHEET_ORDER.index(p.stem) if p.stem in SHEET_ORDER else 99, p.stem))
+    picked = list(files) if files is not None else list(shots.glob("*.png"))   # 传 files 时只用本次写的截图，不捡旧图
+    files = sorted(picked, key=lambda p: (SHEET_ORDER.index(p.stem) if p.stem in SHEET_ORDER else 99, p.stem))
     if not files:
         return None
     try:
@@ -156,12 +165,14 @@ def make_contact_sheet(shots: pathlib.Path):
 
 def verify(path: pathlib.Path, shots: pathlib.Path):
     """返回失败项列表；空 = 通过。任一上下文异常都记为失败项并继续跑其余上下文。结束后把截图拼成 shots/contact-sheet.jpg。"""
-    fails = []
+    fails = []; written = []
     try:
         p, browser = _launch()
     except Exception as e:
         return [f"SKIP: {e}"]
     url = path.resolve().as_uri()
+    def _shot(pg, name, **kw):
+        shots.mkdir(parents=True, exist_ok=True); f = shots / name; pg.screenshot(path=str(f), **kw); written.append(f)
     try:
         for name, kw in CONTEXTS:
             tag = f"[{name}]"; ctx = None
@@ -169,7 +180,7 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
                 ctx, pg, errs, blocked = _page(browser, url, kw)
                 if errs:
                     fails += [f"{tag} {e}" for e in errs]
-                ext = [u for u in blocked if "arcgisonline" not in u and not any(h in u for h in ALLOWED_HOSTS)]
+                ext = [u for u in blocked if not _host_allowed(u)]
                 if ext:
                     fails.append(f"{tag} 外部请求 {len(ext)} 个（零外链被破坏）: {ext[0][:80]}")
                 if pg.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
@@ -207,6 +218,13 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
                             fails.append(f"{tag} 视图 {vid} 未显示")
                         if pg.evaluate("document.documentElement.scrollWidth > window.innerWidth"):
                             fails.append(f"{tag} 视图 {vid} 横向溢出")
+                        lacks = pg.evaluate("""(vid) => { const v = document.getElementById('view-' + vid); if (!v) return [];
+                          const out = [];
+                          if (v.querySelector('#map') && !v.querySelector('.leaflet-container')) out.push('地图容器 #map 里没有 leaflet（HOOKS 静默失败？）');
+                          if (v.querySelector('.c') && !v.querySelector('.c canvas')) out.push('图表容器 .c 里没有 canvas（HOOKS 静默失败？）');
+                          return out; }""", vid)
+                        for msg in lacks:
+                            fails.append(f"{tag} 视图 {vid}: {msg}")
                         for what, w, h in pg.evaluate(CHECK_CANVAS, vid):
                             if w <= 0 or h <= 0:
                                 fails.append(f"{tag} 视图 {vid} 画布/媒体 {what} 尺寸为 {w}×{h}")
@@ -226,7 +244,10 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
                             if not pg.locator("#offline").is_visible():
                                 fails.append(f"{tag} 视图 {vid} 离线时应显示 #offline 横幅")
                         if per_view_shots:
-                            shots.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(shots / f"{name}-{vid}.png"))
+                            _shot(pg, f"{name}-{vid}.png")
+                    hook_errors = pg.evaluate("Array.from(document.querySelectorAll('[data-hook-error]')).map(function (e) { return e.getAttribute('data-hook-error'); })")
+                    if hook_errors:
+                        fails.append(f"{tag} 视图初始化失败（红卡）: {hook_errors} —— 拼图里能看到，属阻断性问题")
                     # 手机类上下文：真实点击一次底部 tab，并检查触控目标 ≥ 44×44
                     if kw.get("viewport", {}).get("width", 9999) <= 768 and pg.locator(".tabbar .tab").count() >= 2:
                         target = pg.locator(".tabbar .tab").nth(1).get_attribute("data-view")
@@ -254,22 +275,29 @@ def verify(path: pathlib.Path, shots: pathlib.Path):
                         if hidden_views:
                             fails.append(f"{tag} 打印时视图不可见: {hidden_views[:3]}")
                         for vid in views:
-                            for what, w, h in pg.evaluate(CHECK_CANVAS, vid):
+                            lacks = pg.evaluate("""(vid) => { const v = document.getElementById('view-' + vid); if (!v) return [];
+                          const out = [];
+                          if (v.querySelector('#map') && !v.querySelector('.leaflet-container')) out.push('地图容器 #map 里没有 leaflet（HOOKS 静默失败？）');
+                          if (v.querySelector('.c') && !v.querySelector('.c canvas')) out.push('图表容器 .c 里没有 canvas（HOOKS 静默失败？）');
+                          return out; }""", vid)
+                        for msg in lacks:
+                            fails.append(f"{tag} 视图 {vid}: {msg}")
+                        for what, w, h in pg.evaluate(CHECK_CANVAS, vid):
                                 if w <= 0 or h <= 0:
                                     fails.append(f"{tag} 打印时视图 {vid} 画布/媒体 {what} 尺寸为 {w}×{h}")
-                        shots.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(shots / "print.png"))   # 首屏即可；视图可见性与画布尺寸已在上面断言
+                        _shot(pg, "print.png")   # 首屏即可；视图可见性与画布尺寸已在上面断言
                         pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); pg.emulate_media(media="screen")
                     pg.evaluate(f"__report.showView('{initial}')"); pg.wait_for_timeout(200)
-                shots.mkdir(parents=True, exist_ok=True); pg.evaluate("window.scrollTo(0,0)"); pg.screenshot(path=str(shots / f"{name}.png"))
+                pg.evaluate("window.scrollTo(0,0)"); _shot(pg, f"{name}.png")
             except Exception as e:
                 fails.append(f"{tag} 异常: {str(e)[:200]}")
             finally:
                 if ctx is not None:
                     ctx.close()
-        fails += verify_no_js(path, shots, browser)
+        fails += verify_no_js(path, shots, browser, written)
     finally:
         browser.close(); p.stop()
-    make_contact_sheet(shots)
+    make_contact_sheet(shots, files=written)
     return fails
 
 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """单文件 HTML 静态自检。任一 ERROR → 退出码 1。
 
-用法：python check_single_html.py 文件.html [--max-file-mb 30] [--max-video-mb 30]
+用法：python check_single_html.py 文件.html [--max-file-mb 30] [--max-video-mb 15]
 """
 import argparse, pathlib, re, sys
 from collections import namedtuple

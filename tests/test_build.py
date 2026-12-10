@@ -193,3 +193,23 @@ class BuildHardeningTest(unittest.TestCase):
         finally:
             b.base64.b64encode = orig
         self.assertLessEqual(calls["n"], 3, f"base64 调用 {calls['n']} 次（应为 layers.png、layers-2x.png、媒体各一次）")
+
+
+class SizeInfoTruthTest(unittest.TestCase):
+    """MiniMax 实测：删掉 {{ECHARTS_JS}} 后自述仍写“库代码 1.20 MB”，比文件还大。"""
+    def test_size_info_reflects_actually_injected_libs(self):
+        tpl = TPL.replace("<script>{{ECHARTS_JS}}</script>\n", "")
+        html = b.build(tpl, PAY, None, {}, dict(META, title="无图表"), ROOT / "vendor")
+        self.assertNotIn("Licensed to the Apache Software Foundation", html, "ECharts 应已不在产物里")
+        r = b.size_report(html)
+        self.assertLess(r["lib_bytes"], 0.4e6, f"没注入 ECharts 时库体积应只有 Leaflet，实得 {r['lib_bytes']/1e6:.2f} MB")
+        self.assertGreater(r["code_bytes"], 0, "页面代码体积不应为 0")
+        m = re.search(r"库代码（([^）]*)）([\d.]+) MB", html)
+        self.assertTrue(m, "缺少体积自述")
+        self.assertNotIn("ECharts", m.group(1), f"没注入 ECharts 时不该写进去：{m.group(0)}")
+        self.assertLess(abs(float(m.group(2)) - r["lib_bytes"] / 1e6), 0.05)
+
+    def test_size_info_with_both_libs(self):
+        html = build()
+        m = re.search(r"库代码（([^）]*)）([\d.]+) MB", html)
+        self.assertIn("Leaflet", m.group(1)); self.assertIn("ECharts", m.group(1))
