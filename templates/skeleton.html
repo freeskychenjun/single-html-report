@@ -236,7 +236,7 @@ input[type=number]{font:inherit;font-size:16px;padding:10px 12px;border:1px soli
                               L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 })]),
     '高德街道': L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', { subdomains: '1234', maxZoom: 18 })
   };
-  /* 矢量容器必须是 featureGroup：getBounds() 只在它上面，layerGroup 没有；且要先加图层再 fitBounds（空的 bounds 无效） */
+     矢量容器必须是 featureGroup：getBounds() 只在它上面，layerGroup 没有；且要先加图层再 fitBounds（空的 bounds 无效）
   var cur = '高德卫星', vectors = L.featureGroup(), mapObj = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: false });
   HOOKS.map = function () {
     BASEMAPS[cur].addTo(mapObj); vectors.addTo(mapObj);

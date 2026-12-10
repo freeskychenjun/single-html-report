@@ -150,3 +150,5 @@ class SkeletonDemoTest(unittest.TestCase):
         demo = SKEL[SKEL.index("地图示范"):SKEL.index("示范：总览渲染")]
         self.assertNotRegex(demo, r"L\.layerGroup\(\)[^;]*;\s*", "示范里的矢量容器应为 featureGroup")
         self.assertIn("L.featureGroup()", demo, "getBounds 只在 featureGroup 上")
+        block = SKEL[SKEL.index("  /* 地图示范"):SKEL.index("  */\n", SKEL.index("  /* 地图示范"))]
+        self.assertNotIn("/*", block[len("  /* 地图示范"):], "示范块注释内不得再嵌 /*（会提前结束注释，把示范代码变成真代码）")
