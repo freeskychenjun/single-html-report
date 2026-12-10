@@ -148,7 +148,7 @@ def output_name(title: str, version: str, date: str) -> str:
 
 def write_out(html: str, title: str, version: str, date: str, out_dir: str) -> pathlib.Path:
     out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    p = out / output_name(title, version, date); p.write_text(html, "utf-8")
+    p = out / output_name(title, version, date); p.write_text(html, "utf-8", newline="\n")
     return p
 
 

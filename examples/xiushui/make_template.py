@@ -24,7 +24,7 @@ def make(out: pathlib.Path = HERE / "template.html") -> pathlib.Path:
     t = t.replace('<span data-meta="subtitle">单文件交互式成果</span>', '<span data-meta="subtitle">2024 年汛期</span>', 1)
     if n3 != 1:
         raise SystemExit("骨架页脚占位文案未找到")
-    out.parent.mkdir(parents=True, exist_ok=True); out.write_text(t, "utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True); out.write_text(t, "utf-8", newline="\n")   # 固定 LF：Windows 上 write_text 默认会翻译成 CRLF，导致与骨架字节不一致
     return out
 
 

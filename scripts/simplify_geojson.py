@@ -164,7 +164,7 @@ def main(argv=None) -> int:
     out = process(src, a.tolerance, a.precision)
     fb = pop_fallbacks(out)
     dst = pathlib.Path(a.out); dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    dst.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8", newline="\n")
     print(f"点数 {count_points(src):,} → {count_points(out):,}；字节 {pathlib.Path(a.inp).stat().st_size:,} → {dst.stat().st_size:,}；tolerance={a.tolerance} precision={a.precision}" + (f"；{fb} 个小环过简已回退原环" if fb else ""))
     return 0
 

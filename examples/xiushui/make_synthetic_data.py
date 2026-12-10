@@ -63,5 +63,5 @@ if __name__ == "__main__":
     series, days = synth_series()
     out = {"stations": [shift_station(s) for s in P["stations"]], "series": series, "info": P["info"], "period": [days[0], days[-1]],
            "_note": "合成示意数据：站点、河流、站码为真实公开信息，坐标已沿河道平移，数值为参数化生成，不代表任何实测资料。生成脚本 make_synthetic_data.py（seed=20241210）。"}
-    (HERE / "data" / "payload.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    (HERE / "data" / "payload.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8", newline="\n")
     print("payload.json 已生成（合成）:", len(out["stations"]), "站；虬津 61 天；靖安洪水要素", len(series["靖安"]["flood"]), "条；永修雨日", len(series["永修雨"]["rain"]))
