@@ -23,10 +23,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# Fixed files + recursive dirs. examples/xiushui ships its template, data, assets and README (not dist/shots).
-$includes = @('SKILL.md', 'README.md', 'LICENSE', 'templates\skeleton.html', 'reference\README.md', 'examples\xiushui\README.md', 'examples\xiushui\template.html', 'examples\xiushui\views.html', 'examples\xiushui\business.js', 'examples\xiushui\make_template.py')
-foreach ($dir in @('scripts', 'vendor', 'examples\xiushui\data', 'examples\xiushui\assets')) {
-    $includes += @(Get-ChildItem -LiteralPath (Join-Path $root $dir) -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__|\.pyc$' } | ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\') })
+# Fixed files + recursive dirs. examples/xiushui ships its template, data, assets and README (not dist/shots);
+# examples/spec ships views.json + payload.json + assets (its dist/shots also stay behind).
+$includes = @('SKILL.md', 'README.md', 'LICENSE', 'reference\README.md', 'examples\xiushui\README.md', 'examples\xiushui\template.html', 'examples\xiushui\views.html', 'examples\xiushui\business.js', 'examples\xiushui\make_template.py')
+foreach ($dir in @('scripts', 'templates', 'vendor', 'examples\xiushui\data', 'examples\xiushui\assets', 'examples\spec')) {
+    $includes += @(Get-ChildItem -LiteralPath (Join-Path $root $dir) -Recurse -File | Where-Object { $_.FullName -notmatch '__pycache__|\.pyc$|\\dist\\|\\shots\\' } | ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\') })
 }
 
 # ---------------------------------------------------------------- target validation

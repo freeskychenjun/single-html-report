@@ -9,7 +9,7 @@ import argparse, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 SKEL = ROOT / "templates" / "skeleton.html"
-FOOTER_SRC = "数据来源：河道与站名为公开基础地理信息；水位、流量、降水为合成示意数据（make_synthetic_data.py 生成），不代表实测资料。"
+FOOTER_SRC = "数据来源：河道与站名为公开基础地理信息；水位、流量、降水为合成示意数据，不代表实测资料。"
 
 
 def make(out: pathlib.Path = HERE / "template.html") -> pathlib.Path:

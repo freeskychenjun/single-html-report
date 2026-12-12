@@ -114,7 +114,7 @@
     var legend = { top: 0, left: 'center', itemWidth: 14, itemHeight: 8, textStyle: { color: T.ink2, fontSize: isMobile ? 10 : 12 } };
     var G = isMobile ? 64 : 34, LR = isMobile ? 44 : 52;
     var o1 = {
-      animation: !isMobile, tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, confine: true }, legend: legend,
+      animation: false, tooltip: { trigger: 'axis', axisPointer: { type: 'line' }, confine: true }, legend: legend,
       axisPointer: { link: [{ xAxisIndex: 'all' }] },
       grid: [{ left: LR, right: LR, top: G, height: '44%' }, { left: LR, right: LR, top: '70%', height: '16%' }],
       xAxis: [{ type: 'category', gridIndex: 0, data: days_, boundaryGap: false, axisLabel: lab, axisLine: { lineStyle: { color: T.line } } },
@@ -131,7 +131,7 @@
     charts.push(echarts.init($('#c1'), null, { renderer: 'canvas' })); charts[0].setOption(o1);
     var F = S['靖安'].flood;
     var o2 = {
-      animation: !isMobile, tooltip: { trigger: 'axis', confine: true }, legend: legend,
+      animation: false, tooltip: { trigger: 'axis', confine: true }, legend: legend,
       grid: { left: LR, right: LR, top: G, bottom: isMobile ? 64 : 48 },
       xAxis: { type: 'category', data: F.map(function (r) { return r.t; }), axisLabel: { color: T.ink2, fontSize: 10, hideOverlap: true, formatter: function (v) { return v.slice(5, 10); } }, axisLine: { lineStyle: { color: T.line } } },
       yAxis: [{ type: 'value', name: '水位 m', scale: true, nameTextStyle: axisName, axisLabel: { color: T.ink2 }, splitLine: { lineStyle: { color: T.line } } },
@@ -163,11 +163,20 @@
   };
 
   /* ---------- 计算 ---------- */
+  /* 结果区：未输入时给灰色提示文字，输入后才用大字数值（避免页面上一条绿色横杠看着像渲染错误） */
+  function setRes(id, text, ok) {
+    var el = $(id); if (!el) return;
+    el.textContent = text;
+    if (ok) { el.style.fontSize = ''; el.style.fontWeight = ''; el.style.color = ''; }
+    else { el.style.fontSize = '14px'; el.style.fontWeight = '400'; el.style.color = 'var(--ink3)'; }
+  }
   function calc() {
     var q1 = parseFloat($('#q1').value), f1 = parseFloat($('#f1').value);
-    $('#r1').textContent = (q1 > 0 && f1 > 0) ? (q1 / f1).toFixed(4) + ' m³/s·km⁻²  ≈  ' + (q1 / f1 * 1000).toFixed(2) + ' L/(s·km²)' : '—';
+    if (q1 > 0 && f1 > 0) setRes('#r1', (q1 / f1).toFixed(4) + ' m³/s·km⁻²  ≈  ' + (q1 / f1 * 1000).toFixed(2) + ' L/(s·km²)', true);
+    else setRes('#r1', '输入数值后显示结果', false);
     var q2 = parseFloat($('#q2').value), t2 = parseFloat($('#t2').value);
-    $('#r2').textContent = (q2 > 0 && t2 > 0) ? (q2 * t2 * 0.36).toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + ' 万 m³' : '—';
+    if (q2 > 0 && t2 > 0) setRes('#r2', (q2 * t2 * 0.36).toLocaleString('zh-CN', { maximumFractionDigits: 1 }) + ' 万 m³', true);
+    else setRes('#r2', '输入数值后显示结果', false);
   }
   HOOKS.calc = function () {
     ['q1', 'f1', 'q2', 't2'].forEach(function (id) { document.getElementById(id).addEventListener('input', calc); });

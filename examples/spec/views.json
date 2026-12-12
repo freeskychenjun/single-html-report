@@ -1,0 +1,141 @@
+{
+  "subtitle": "规格模式示例",
+  "footer": "数据来源：河道与测站为公开基础地理信息；水位、流量、降水为合成示意数据，不代表实测资料。",
+  "media": [
+    { "id": "img-overview", "path": "assets/overview.png", "mime": "image/png" }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "总览",
+      "blocks": [
+        {
+          "type": "kpi",
+          "items": [
+            { "label": "集水面积", "path": "stats.area_km2", "unit": "km²", "digits": 1 },
+            { "label": "测站", "path": "stats.n_stations", "unit": "处", "digits": 0 },
+            { "label": "汛期降水", "path": "stats.rain_total", "unit": "mm", "digits": 1 },
+            { "label": "最大流量", "path": "stats.peak_q", "unit": "m³/s", "digits": 0, "notePath": "stats.peak_date" }
+          ]
+        },
+        {
+          "type": "notes",
+          "heading": "关于这个文件",
+          "html": "<p>本示例由 <strong>views.json</strong> 声明生成：一份规格 → 一个单文件成果，业务代码 0 行。数据、图表、图片全部内嵌，离线可用（仅在线底图需联网）。</p><p class=\"note\">手机或电脑切换视图；地图点测站看详情；图表点数据点查数值。</p>"
+        },
+        {
+          "type": "table",
+          "heading": "河道清单",
+          "path": "rivers",
+          "total": true,
+          "columns": [
+            { "key": "order", "label": "序", "digits": 0, "num": true },
+            { "key": "name", "label": "河流" },
+            { "key": "len_km", "label": "河长", "unit": "km", "digits": 1, "num": true },
+            { "key": "basin_km2", "label": "流域面积", "unit": "km²", "digits": 0, "num": true }
+          ],
+          "caption": "合计行自动求和（数值列）"
+        },
+        {
+          "type": "figure",
+          "heading": "示意图",
+          "media": "img-overview",
+          "alt": "修水水系示意图",
+          "caption": "图片由 media[] 声明、构建时 base64 内嵌，进视图才解码（不占首屏内存）"
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "label": "地图",
+      "blocks": [
+        {
+          "type": "map",
+          "heading": "水系与测站",
+          "geo": "geo",
+          "points": "stations",
+          "label": "name",
+          "typeKey": "type",
+          "hint": "点击测站查看详情",
+          "popup": [
+            { "key": "type", "label": "类型" },
+            { "key": "level", "label": "水位", "unit": "m", "digits": 2 },
+            { "key": "lon", "label": "经度", "digits": 4 },
+            { "key": "lat", "label": "纬度", "digits": 4 },
+            { "key": "code", "label": "站码" }
+          ],
+          "legendNote": "矢量与站点已在渲染层转 GCJ-02，数据本身保持 WGS84"
+        }
+      ]
+    },
+    {
+      "id": "chart",
+      "label": "图表",
+      "blocks": [
+        {
+          "type": "chart",
+          "heading": "月降水与月平均流量",
+          "kind": "line",
+          "x": "months",
+          "xFormat": "md",
+          "yName": "降水 mm",
+          "yName2": "流量 m³/s",
+          "zoom": true,
+          "series": [
+            { "path": "rain", "name": "月降水", "kind": "bar", "color": "#2e7d32" },
+            { "path": "flow", "name": "月平均流量", "axis": 1, "color": "#e8590c" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "label": "数据",
+      "blocks": [
+        {
+          "type": "table",
+          "heading": "虬津站洪水过程（2024-06 — 07）",
+          "path": "daily",
+          "scroll": true,
+          "columns": [
+            { "key": "d", "label": "日期" },
+            { "key": "wl", "label": "水位", "unit": "m", "digits": 2, "num": true },
+            { "key": "q", "label": "流量", "unit": "m³/s", "digits": 0, "num": true }
+          ]
+        },
+        {
+          "type": "steps",
+          "heading": "这份成果怎么来的",
+          "items": [
+            { "title": "写规格", "text": "views.json 声明视图、块与字段路径" },
+            { "title": "生成", "text": "gen_views.py 校验每个 path，输出 views.html + business.js + template.html" },
+            { "title": "一条命令交付", "text": "ship_report.py --spec 组装、自检、浏览器验证、拼图" }
+          ]
+        },
+        {
+          "type": "raw",
+          "html": "<div class=\"card\"><h2 class=\"h2\">逃生口（raw）</h2><p>这一块是原样写进 HTML 的：需要特殊版式时用它，<b>其余块照旧走规格</b>。raw 里的 JS 也可以写（生成器原样内联，仍受 ES2017 与 check 规则约束）。</p></div>"
+        }
+      ]
+    },
+    {
+      "id": "calc",
+      "label": "计算",
+      "blocks": [
+        {
+          "type": "calc",
+          "heading": "洪峰模数",
+          "inputs": [
+            { "id": "q", "label": "洪峰流量", "unit": "m³/s", "path": "stats.peak_q", "placeholder": "如 4410" },
+            { "id": "f", "label": "集水面积", "unit": "km²", "value": 9497, "placeholder": "如 9497" }
+          ],
+          "outputs": [
+            { "label": "洪峰模数", "formula": "q/f", "unit": "m³/s·km⁻²", "digits": 4 },
+            { "label": "折合", "formula": "q/f*1000", "unit": "L/(s·km²)", "digits": 2 }
+          ],
+          "note": "q = Q / F；公式只支持 + - * / 与括号，不用 eval（CSP 没开 unsafe-eval）。"
+        }
+      ]
+    }
+  ]
+}
